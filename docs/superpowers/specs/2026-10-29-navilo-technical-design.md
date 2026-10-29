@@ -16,7 +16,7 @@ Cel: pilotaż 11 grudnia 2026 r., siedem kondygnacji, około 36 godzin czasu aut
 | Języki | i18next i react-i18next; pl, później en i ru |
 | Testy | xUnit i integracje z prawdziwym PostgreSQL w Dockerze; Vitest dla TypeScript; Playwright dla przepływów przeglądarkowych |
 | Budowanie frontendu | Node.js 24 LTS, npm i pojedynczy package-lock.json w repozytorium |
-| Uruchomienie | Jeden kontener aplikacji, jeden PostgreSQL, wolumen aplikacji na pliki |
+| Uruchomienie | Jeden kontener aplikacji i jeden PostgreSQL; podkłady w bazie, bez wolumenu aplikacji |
 
 Wersje poprawek oraz pozostałych pakietów należy sprawdzić i przypiąć podczas tworzenia projektu. Pliki lock i global.json stają się obowiązującym zestawem; nie używać pływających wersji latest w produkcji. PostgreSQL: ta sama wspierana wersja główna lokalnie i na Railway, ustalona przy pierwszym wdrożeniu na podstawie dostępnego obrazu. Nie potrzebujemy PostGIS, Redis, osobnego produkcyjnego serwera Node ani frameworka SSR do pilotażu. Aspire nie jest częścią początkowego środowiska; można je dodać później, gdy pojawi się konkretna potrzeba diagnostyczna.
 
@@ -43,11 +43,12 @@ Pacjent pobiera aktualny opublikowany pakiet budynku; wybór celu i zmiana waria
 ### Tabele relacyjne
 
 - Organization(Id, Name, AuditFields).
-- OrganizationMember(OrganizationId, UserId, Role, AuditFields), role: Owner lub Editor. Owner i Editor mogą edytować i publikować w pilotażu; tylko Owner zarządza członkostwem przez narzędzia operatora.
+- OrganizationMember(OrganizationId, UserId, AuditFields). W pilotażu jedna rola: każdy członek może edytować i publikować budynki swojej organizacji; członkostwem zarządza operator poleceniem CLI. Rozróżnienie ról (np. Owner/Editor) dodamy, gdy pojawi się druga osoba z innym zakresem uprawnień.
 - ApplicationUser rozszerzający ASP.NET Core Identity z AuditFields; użytkownik ma stabilne Id niezależne od adresu e-mail i ewentualnego późniejszego logowania Google. Tabele techniczne Identity są omówione poniżej.
 - Building(Id, OrganizationId, Name, DraftVersion, DraftJson, CurrentRevisionId, AuditFields).
 - BuildingRevision(Id, BuildingId, Number, SchemaVersion, PayloadJson, PublishedAt, PublishedBy, CreatedAt, CreatedBy). Unikalne (BuildingId, Number); rekord niezmienny.
-- MapAsset(Id, BuildingId, StorageKey, ContentType, ByteLength, PixelWidth, PixelHeight, Sha256, AuditFields).
+- MapAsset(Id, BuildingId, ContentType, ByteLength, PixelWidth, PixelHeight, Sha256, AuditFields).
+- MapAssetContent(MapAssetId, Content bytea). Osobna tabela, aby listy i metadane assetów nie wczytywały bajtów obrazu; rekord niezmienny, tworzony w tej samej transakcji co MapAsset.
 - QrMarker(Id, BuildingId, NodeId, IsActive, AuditFields). Id jest UUID v7, nie jest sekretem ani uprawnieniem.
 
 AuditFields oznacza rzeczywiste kolumny CreatedAt, CreatedBy, UpdatedAt, UpdatedBy, a nie osobną kolumnę JSON ani wymóg wspólnej klasy bazowej wszystkich encji. Wspólne ustawianie opiera się na interfejsie IAuditableEntity i mechanizmie EF Core. Użytkowniczka rozszerzyła wymaganie audytu na wszystkie odpowiednie dane, nie tylko Building.
@@ -68,11 +69,13 @@ Npgsql otrzymuje DateTimeOffset wyłącznie po normalizacji do UTC. Nie włącza
 
 Frontend ma wspólny formatter Intl.DateTimeFormat: używa języka interfejsu oraz strefy urządzenia i pozwala rozpoznać strefę wyświetlania. Nie ma pola ustawień strefy. Język nie wpływa na interpretację chwili. Oryginalny timestamp z API jest zachowany; JavaScript Date służy do wyświetlania, nie do zastępowania wartości audytu ani tokenu wersji.
 
-Logi, kontener i sesje bazy domyślnie używają UTC, ale poprawność zapisu nie zależy od strefy hosta ani urządzenia. Testy sprawdzają ten sam moment przy różnych strefach środowiska i wyświetlanie na urządzeniu z uwzględnieniem aktualnych reguł strefowych. Nie budujemy teraz mechanizmów planowania zdarzeń ani rozstrzygania lokalnych godzin harmonogramu.
+Logi, kontener i sesje bazy domyślnie używają UTC, ale poprawność zapisu nie zależy od strefy hosta ani urządzenia. W pilotażu testy obejmują kontrakt JSON chwil (normalizacja offsetu, odrzucenie chwili bez strefy) i formatter wyświetlania w przeglądarce. Macierz testów backendu w różnych strefach hosta i sesji bazy oraz testy precyzji mikrosekund są odłożone; zasady powyżej nadal obowiązują. Nie budujemy teraz mechanizmów planowania zdarzeń ani rozstrzygania lokalnych godzin harmonogramu.
 
-### Zasady soft delete
+### Zasady soft delete — odłożone na czas po pilotażu
 
-Domyślnie dane biznesowe usuwamy logicznie, ale nie wszystkie tabele mają ten sam cykl życia. Dla Organization, OrganizationMember, Building, MapAsset i QrMarker stosujemy IsDeleted, DeletedAt, DeletedBy obok audytu. Usunięcie ustawia też UpdatedAt/UpdatedBy. Przywrócenie zachowuje Id i Created*, czyści Deleted* i ustawia Updated*. To nie przechowuje historii wielokrotnego usuwania; pełny dziennik zmian jest osobną funkcją.
+Decyzja z 29 października 2026 r.: soft delete nie jest implementowany w pilotażu. Panel i narzędzia operatora nie usuwają Organization, OrganizationMember, ApplicationUser, Building, MapAsset ani QrMarker; marker wyłącza się przez IsActive, a nieużywany podkład po prostu przestaje być wskazywany w drafcie. Zablokowanie konta w pilotażu odbywa się standardowym mechanizmem lockout Identity poleceniem operatora. Kolumny IsDeleted/DeletedAt/DeletedBy można dodać późniejszą migracją bez zmiany publicznego kontraktu. Poniższe zasady opisują docelowy model i obowiązują od chwili wdrożenia soft delete; nie są wymaganiem pilotażu.
+
+Docelowo dane biznesowe usuwamy logicznie, ale nie wszystkie tabele mają ten sam cykl życia. Dla Organization, OrganizationMember, Building, MapAsset i QrMarker stosujemy IsDeleted, DeletedAt, DeletedBy obok audytu. Usunięcie ustawia też UpdatedAt/UpdatedBy. Przywrócenie zachowuje Id i Created*, czyści Deleted* i ustawia Updated*. To nie przechowuje historii wielokrotnego usuwania; pełny dziennik zmian jest osobną funkcją.
 
 Zasady szczególne:
 
@@ -160,13 +163,11 @@ Wszystkie operacje administracyjne wymagają członkostwa w organizacji budynku.
 | POST /api/auth/login | email, password; sesja cookie; generyczny błąd logowania, ograniczenie liczby prób |
 | POST /api/auth/logout | Wymaga CSRF; kończy sesję |
 | GET /api/auth/me | Użytkownik i dostępne organizacje; 401 bez sesji |
-| POST /api/auth/password-reset/request | email; zawsze generyczna odpowiedź; wiadomość do istniejącego konta |
-| POST /api/auth/password-reset/confirm | userId, token, newPassword; walidacja tokenu Identity |
 | GET /api/admin/buildings | Lista tylko dostępnych budynków |
 | POST /api/admin/buildings | organizationId, name; autoryzacja członkostwa; zwraca id i draftVersion |
 | GET /api/admin/buildings/{id}/draft | BuildingDraftDto: version, graph, markers |
 | PUT /api/admin/buildings/{id}/draft | expectedVersion, graph, markers; atomowy zapis; zwraca nową version |
-| POST /api/admin/buildings/{id}/assets | multipart z podkładem; zwraca MapAssetDto; plik nie jest od razu publiczny |
+| POST /api/admin/buildings/{id}/assets | multipart z podkładem; zapis metadanych i treści w PostgreSQL w jednej transakcji; zwraca MapAssetDto; plik nie jest od razu publiczny |
 | GET /api/admin/buildings/{id}/assets/{assetId} | Chroniony podgląd pliku |
 | POST /api/admin/buildings/{id}/validate | expectedVersion; strukturalne błędy i ostrzeżenia; nie publikuje |
 | POST /api/admin/buildings/{id}/publish | expectedVersion; autorka potwierdza akceptację tras; pełna walidacja po stronie serwera i transakcja |
@@ -199,13 +200,13 @@ Zapis draftu blokuje usunięcie węzła z aktywnym markerem; trzeba najpierw jaw
 
 Propozycja na pilotaż: jedna usługa aplikacji + PostgreSQL, oba w jednym regionie UE, z prywatnym połączeniem do bazy. React jest budowany w etapie Node wieloetapowego Dockerfile i kopiowany do wwwroot; runtime zawiera .NET, nie serwer developerski Vite. Aplikacja nasłuchuje na PORT i 0.0.0.0, ma /health/live oraz /health/ready. Migrations bundle jest uruchamiany kontrolowanie przed publikacją wersji aplikacji; nie wykonujemy równoległych migracji przy każdym żądaniu/startującej replice.
 
-Mapy zapisujemy przez IMapAssetStore na wolumenie /data/maps, poza wwwroot. Backend nadaje StorageKey, nie ufa nazwie pliku użytkownika i nigdy nie wykonuje pliku jako kodu. Przed zapisem sprawdza format, liczbę pikseli i rozmiar. Zapis pliku jest atomowy; osierocony plik po nieudanej transakcji nie staje się publiczny. Endpointy sprawdzają przynależność assetu do budynku i rewizji. Surowych planów szpitala nie wgrywamy do tego magazynu.
+Mapy zapisujemy przez IMapAssetStore w PostgreSQL (tabela MapAssetContent, kolumna bytea), nie na dysku kontenera ani w wwwroot (decyzja z 29 października 2026 r.). Przy kilkunastu podkładach rozmiar bazy pozostaje mały, a jedna kopia zapasowa i jedno odtworzenie obejmują dane i mapy razem. Backend nie ufa nazwie pliku użytkownika i nigdy nie wykonuje pliku jako kodu. Przed zapisem sprawdza format, liczbę pikseli i rozmiar. Metadane i treść zapisuje w jednej transakcji, więc nie powstają osierocone pliki. Endpointy sprawdzają przynależność assetu do budynku i rewizji. Publiczny odczyt wysyła nagłówek immutable, więc baza obsługuje głównie pierwsze pobranie danego podkładu. Surowych planów szpitala nie wgrywamy do tego magazynu.
 
-Jedna replika aplikacji w pilotażu. Wolumen może wpływać na dostępność przy wdrożeniu; dopuszczamy krótkie zaplanowane okno aktualizacji poza godzinami testów. IMapAssetStore pozwala później przejść na magazyn obiektowy bez zmiany grafu. Wymagałoby to migracji plików, nie jest bezkosztową zmianą ustawienia.
+Jedna replika aplikacji w pilotażu. Brak wolumenu pozwala Railway wdrażać nową wersję bez przestoju związanego z odłączaniem dysku. IMapAssetStore pozwala później przejść na magazyn obiektowy bez zmiany grafu i kontraktu; wymagałoby to jednorazowej migracji treści z bazy.
 
 Na początek aplikacja pacjenta i PostgreSQL bez usypiania; to propozycja autora do sprawdzenia w pomiarach, nie wcześniejsze ustalenie. Mierzymy przez tydzień zużycie CPU, RAM, storage i transfer oraz projekcję miesięczną. Zestawienie obejmuje też istniejący projekt Hobby, podatki, domenę, pocztę i backupy. Limit 100 zł to cel budżetowy, nie gwarancja kosztu. Alert kosztowy jest preferowany przed blokującym limitem, który może wyłączyć wszystkie usługi workspace. Zmiany limitu wymagają świadomej decyzji autorki.
 
-Codzienne backupy bazy i wolumenu map oraz niezależny eksport pg_dump z kopiami map i metadanych poza projektem Railway. Minimum 7 dni historii, z kontrolą kosztu. Przed pilotażem przywracamy bazę i mapy do osobnego środowiska i otwieramy QR do opublikowanego budynku. Kopia tylko na tym samym wolumenie nie spełnia celu. Zmiany deploymentu i migracji mają instrukcję powrotu, migracje niszczące dane nie są automatycznym rollbackiem.
+Codzienne backupy bazy (obejmują mapy) oraz niezależny eksport pg_dump poza projektem Railway. Minimum 7 dni historii, z kontrolą kosztu. Przed pilotażem przywracamy bazę do osobnego środowiska i otwieramy QR do opublikowanego budynku, sprawdzając wyświetlenie podkładów. Kopia tylko w tym samym projekcie Railway nie spełnia celu. Zmiany deploymentu i migracji mają instrukcję powrotu, migracje niszczące dane nie są automatycznym rollbackiem.
 
 ## 9. Identity i izolacja danych
 
@@ -213,7 +214,7 @@ Konta operator tworzy poleceniem administracyjnym jednorazowo, z nadaniem człon
 
 Cookie: HttpOnly, Secure w produkcji, SameSite=Lax, 8 h sesji bez automatycznego przedłużania w pilotażu. Ochrona CSRF obejmuje login, logout i wszystkie zapisy panelu. Token CSRF nie jest tokenem logowania; frontend pobiera go z dedykowanego endpointu i odświeża po zalogowaniu lub wylogowaniu, ponieważ tożsamość sesji się zmienia. Przy utracie sesji zachowujemy niezapisany stan w pamięci karty i prosimy o ponowne logowanie, nie zapisujemy sekretów w localStorage. Dane robocze nie trafiają do analityki ani logów żądań.
 
-Klucze Data Protection przechowujemy trwale przez EF Core w PostgreSQL; ich backup obejmuje baza. Nie polegamy na efemerycznym dysku kontenera. Parametry połączenia, hasła i klucze poczty znajdują się w sekretach Railway. Reset hasła używa standardowych tokenów Identity i IEmailSender; dostawca poczty jest wyborem wdrożeniowym przed udostępnieniem kont kolejnym osobom. W pilotażu bez Google, MFA można dodać po wdrożeniu podstawowego procesu; sam operator musi używać silnego unikalnego hasła.
+Klucze Data Protection przechowujemy trwale przez EF Core w PostgreSQL; ich backup obejmuje baza. Nie polegamy na efemerycznym dysku kontenera. Parametry połączenia i hasła znajdują się w sekretach Railway. W pilotażu nie ma resetu hasła przez e-mail ani dostawcy poczty: zmianę hasła i blokadę konta wykonuje operator poleceniem CLI (zmiana hasła odświeża security stamp, co unieważnia istniejące sesje). Reset przez e-mail z tokenami Identity i IEmailSender dodamy przed udostępnieniem kont kolejnym osobom. W pilotażu bez Google, MFA można dodać po wdrożeniu podstawowego procesu; sam operator musi używać silnego unikalnego hasła.
 
 Autoryzacja sprawdza OrganizationMember dla każdego odczytu i zapisu administracyjnego, również assetów, QR, walidacji i publikacji. Testy zawierają dwie organizacje mimo jednego klienta w pilotażu. Anonimowe API udostępnia tylko publikacje. Logowanie nie jest wywoływane przy wejściu pacjenta.
 
@@ -221,7 +222,9 @@ Autoryzacja sprawdza OrganizationMember dla każdego odczytu i zapisu administra
 
 Widok na komputerze: lista pięter, mapa, formularz wybranego elementu, jawne tryby „Przesuwanie mapy”, „Dodaj punkt”, „Połącz punkty”. Tryb łączenia nie tworzy punktu przy omyłkowym kliknięciu tła. Podgląd trasy wybiera start, cel i jeden z trzech wariantów. Zmiany i podgląd są lokalne do jawnego zapisu/publikacji.
 
-Usuwanie punktu z przejściami wymaga potwierdzenia zależnych połączeń; aktywny QR blokuje usunięcie. Po zmianie podkładu na ten sam zakres zachowujemy punkty; inny zakres wymaga ponownego przygotowania piętra. Pierwsza wersja nie ma automatycznego kopiowania kondygnacji, undo/redo, wielozaznaczania, snapowania ani edycji ścian. Wspólny rysunek może być użyty na kilku piętrach; ewentualne kopiowanie grafu dodamy tylko po ocenie czasu przygotowania pierwszego piętra. Nie obiecujemy tej funkcji na pilotaż.
+Usuwanie punktu z przejściami wymaga potwierdzenia zależnych połączeń; aktywny QR blokuje usunięcie. Po zmianie podkładu na ten sam zakres zachowujemy punkty; inny zakres wymaga ponownego przygotowania piętra. Pierwsza wersja nie ma undo/redo, wielozaznaczania, snapowania ani edycji ścian. Wspólny rysunek może być użyty na kilku piętrach.
+
+Duplikowanie piętra (decyzja z 29 października 2026 r., w zakresie pilotażu): polecenie „Duplikuj piętro” tworzy nową kondygnację z tym samym assetId, wymiarami i kalibracją, podaną etykietą i order. Kopiuje punkty z ich typem, położeniem, nazwą i opisem oraz przejścia korytarzowe, nadając nowe UUID v7. Nie kopiuje celów, punktów QR, isPublicStart, mainStartNodeId ani ręcznych wskazówek (override), bo odnoszą się do konkretnego miejsca. Skopiowane punkty windy i schodów mogą zostać od razu połączone z odpowiednikiem na piętrze źródłowym krawędzią tego samego connectorId (opcja domyślnie włączona); autorka usuwa połączenie tam, gdzie winda nie zatrzymuje się na danym piętrze. Kopiowanie łańcuchowo (1→2, 2→3…) buduje w ten sposób ciąg łączników. Podkład skopiowanego piętra można potem wymienić na inny o tym samym zakresie bez przesuwania punktów. Polecenie działa lokalnie w edytorze, a wynik podlega zwykłemu zapisowi, walidacji i publikacji.
 
 ## 11. Punkty kontrolne i kryteria pomiarowe
 
@@ -239,7 +242,15 @@ Brak planów, czasochłonne upraszczanie rysunków lub niemożność przetestowa
 
 ## 12. Akceptacja i dalsze doprecyzowanie
 
-Projekt zaakceptowano 29 października 2026 r., w tym .NET 10, wspólny host React i API, dokument roboczy grafu w JSONB, PNG/WebP na wejściu do edytora, automatyczne instrukcje z opcjonalnymi wskazówkami, metry i kalibrację, wolumen map oraz początkowy pomiar wdrożenia bez usypiania. Akceptacja obejmuje opisane zasady audytu, UUID v7, UTC, soft delete i uproszczone current. Następnie doprecyzowano, że soft delete dotyczy istotnych rekordów biznesowych, bez pojedynczych elementów grafu. Progi testów z punktu 11 stanowią cele do sprawdzenia w opisanych warunkach, nie gwarancje bez pomiaru. Szczegóły bibliotek i kodu należy doprecyzować w planie zadań bez rozszerzania produktu. Akceptacja projektu nie oznacza utworzenia usług Railway ani rozpoczęcia implementacji.
+Projekt zaakceptowano 29 października 2026 r., w tym .NET 10, wspólny host React i API, dokument roboczy grafu w JSONB, PNG/WebP na wejściu do edytora, automatyczne instrukcje z opcjonalnymi wskazówkami, metry i kalibrację, wolumen map (zastąpiony przechowywaniem w PostgreSQL, rozdział 13) oraz początkowy pomiar wdrożenia bez usypiania. Akceptacja obejmuje opisane zasady audytu, UUID v7, UTC, soft delete (odłożony na czas po pilotażu, rozdział 13) i uproszczone current. Następnie doprecyzowano, że soft delete dotyczy istotnych rekordów biznesowych, bez pojedynczych elementów grafu. Progi testów z punktu 11 stanowią cele do sprawdzenia w opisanych warunkach, nie gwarancje bez pomiaru. Szczegóły bibliotek i kodu należy doprecyzować w planie zadań bez rozszerzania produktu. Akceptacja projektu nie oznacza utworzenia usług Railway ani rozpoczęcia implementacji.
+
+## 13. Zmiany po przeglądzie architektury (29 października 2026 r.)
+
+Po przeglądzie architektury użytkowniczka zatwierdziła trzy zmiany. Architektura, kontrakt BuildingPackageV1 i silnik tras pozostają bez zmian.
+
+1. **Odchudzony zakres kont i audytu na pilotaż.** Pozostają: ASP.NET Core Identity z logowaniem, sesja w ciasteczku, CSRF, OrganizationId na budynku ze sprawdzaniem członkostwa (test z dwiema organizacjami), audyt Created*/Updated* przez interceptor, UUID v7, DraftVersion i kontrakt chwil UTC. Odłożone: soft delete z przywracaniem, unieważnianie sesji usuniętych kont, reset hasła przez e-mail i transport SMTP (w zamian polecenie CLI operatora), rozróżnienie ról Owner/Editor, macierz testów stref czasowych backendu i testy precyzji mikrosekund. Wszystkie odłożone elementy można dodać później migracją bez zmiany publicznego kontraktu.
+2. **Duplikowanie piętra w edytorze** w zakresie pilotażu (rozdział 10), aby przy niemal identycznych kondygnacjach nanosić tylko różnice.
+3. **Podkłady w PostgreSQL** (bytea w tabeli MapAssetContent) zamiast wolumenu /data/maps (rozdział 8). Jedna kopia zapasowa i jedno odtworzenie; wdrożenia bez wolumenu.
 
 ## Źródła techniczne sprawdzone 29 października 2026 r.
 
