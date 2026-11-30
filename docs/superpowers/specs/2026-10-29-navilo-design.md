@@ -11,7 +11,7 @@ Podstawowy scenariusz: użytkownik skanuje kod QR w budynku, otwiera aplikację 
 
 ## 2. Ustalenia użytkowniczki
 
-- Pierwszym odbiorcą jest szpital, w którym użytkowniczka pracuje i ma stały kontakt z personelem.
+- Pierwszym odbiorcą jest szpital pilotażowy, z którego personelem autorka ma stały kontakt.
 - Pilotaż obejmie oddziały w jednym głównym skrzydle: 7 kondygnacji, po 1–3 oddziały na kondygnację. Daje to orientacyjnie 7–21 celów; dokładna lista nie jest jeszcze ustalona.
 - Wszystkie siedem kondygnacji ma być dostępne w dniu startu. Według użytkowniczki układ pięter jest niemal identyczny, co powinno ograniczyć dodatkową pracę przy przygotowaniu danych.
 - Autorka otrzyma od szpitala pełne, aktualne plany techniczne. Format plików nie jest jeszcze znany; zostanie rozpoznany po ich otrzymaniu.
@@ -61,7 +61,9 @@ Podstawowy scenariusz: użytkownik skanuje kod QR w budynku, otwiera aplikację 
   - Cały kod po angielsku; komentarzy w kodzie jak najmniej, a niezbędne po angielsku.
   - Otrzymane plany techniczne obejmują na razie jedno piętro (parter) kilku bloków; to wektorowe pliki PDF.
   - Repozytorium GitHub projektu jest publiczne. Nic w repozytorium nie może pozwolić jednoznacznie zidentyfikować szpitala: bez nazwy szpitala, a nazwy oddziałów tylko ogólne.
-  - Autorka posiada już własną domenę; zostanie użyta dla aplikacji i kodów QR.
+  - Autorka posiada już własną domenę (rejestrator OVH); zostanie użyta dla aplikacji i kodów QR.
+  - W pilotażu bez Cloudflare i bez CAPTCHY: ochrona DDoS hostingu, limity w aplikacji, a Cloudflare jako procedura awaryjna.
+  - Administratorzy logują się z uwierzytelnianiem dwuskładnikowym (aplikacja z kodami); w trybie deweloperskim jest ono wyłączone.
   - Zmiany poziomu w obrębie jednego piętra (stopnie, pochylnie, platformy między blokami) są częścią modelu tras; stopnie są wykluczane w wariancie bez schodów.
 - Dotychczasowe PDF-y to materiał historyczny. Ich wybory technologiczne, harmonogramy, koszty i założenie open source nie są zatwierdzonymi wymaganiami.
 
@@ -240,7 +242,7 @@ To kolejność ograniczania ryzyk, a nie gotowy plan programistyczny.
 
 Najważniejsze przed szczegółowym planem implementacji:
 
-1. Po otrzymaniu planów: rozpoznać format i poziom szczegółowości oraz dobrać sposób przygotowania podkładów na reprezentatywnym przykładzie. Stan na 30 listopada 2026 r.: otrzymane plany parteru to wektorowe PDF-y (A0) z rysunkami projektowymi; trzeba potwierdzić, czy odpowiadają stanowi obecnemu, i ocenić półautomatyczne wyodrębnienie ścian.
+1. Po otrzymaniu planów: rozpoznać format i poziom szczegółowości oraz dobrać sposób przygotowania podkładów na reprezentatywnym przykładzie. Stan na 30 listopada 2026 r.: otrzymane plany parteru to wektorowe PDF-y; trzeba potwierdzić, czy odpowiadają stanowi obecnemu, i ocenić półautomatyczne wyodrębnienie ścian.
 2. ~~Model różnic poziomów w obrębie jednej kondygnacji~~ — rozstrzygnięte 30 listopada 2026 r.: krawędzie stopni i pochylni oraz platforma jednego piętra (projekt techniczny, rozdział 15).
 3. ~~Widoczność repozytorium GitHub~~ — rozstrzygnięte 30 listopada 2026 r.: repozytorium publiczne (projekt techniczny, rozdział 14).
 4. Termin uruchomienia pilotażu i dokładny zakres budynku po otrzymaniu kompletu planów.
@@ -251,6 +253,6 @@ Do rozstrzygnięcia przed uruchomieniem: dokładna lista oddziałów i poradni, 
 
 Ustalenia: rozmowa z użytkowniczką. Historyczne materiały porównawcze: „Navilo 2.0.pdf” oraz „Plan Rozwoju Aplikacji Nawigacji Wewnątrzbudynkowej.pdf”.
 
-Opis produktu został zaakceptowany 29 października 2026 r. Kolejne kroki to rozstrzygnięcie otwartych decyzji technicznych, przygotowanie projektu technicznego oraz planu małych przyrostów dostosowanego do 6 godzin tygodniowo i terminu pilotażu 11 grudnia 2026 r. Format planów budynku zostanie rozpoznany po ich otrzymaniu i nie blokuje pozostałych decyzji technicznych.
+Opis produktu został zaakceptowany 29 października 2026 r. Kolejne kroki to rozstrzygnięcie otwartych decyzji technicznych, przygotowanie projektu technicznego oraz planu małych przyrostów dostosowanego do 6 godzin tygodniowo i terminu pilotażu (pierwotnie 11 grudnia 2026 r.; termin nieaktualny od 30 listopada 2026 r.). Format planów budynku zostanie rozpoznany po ich otrzymaniu i nie blokuje pozostałych decyzji technicznych.
 
-Dokumenty uzupełniające: [projekt techniczny pilotażu](2026-10-29-navilo-technical-design.md) oraz [plan implementacji i kalendarz](../plans/2026-10-29-navilo-pilot.md), oba zaakceptowane 29 października 2026 r. Tego samego dnia, po przeglądzie architektury, użytkowniczka zatwierdziła trzy zmiany: odchudzenie zakresu kont i audytu na pilotaż (m.in. bez soft delete i resetu hasła e-mailem), duplikowanie piętra w edytorze oraz przechowywanie podkładów w PostgreSQL zamiast na wolumenie, a także pięć doprecyzowań technicznych, w tym punkt decyzyjny 12 listopada oparty na zmierzonym czasie przygotowania danych. Szczegóły w rozdziale 13 projektu technicznego. Do ustalenia pozostaje sposób realizacji. Szczegóły jawnie pozostawione do doprecyzowania nie zmieniają automatycznie zatwierdzonych wymagań PRD.
+Dokumenty uzupełniające: [projekt techniczny pilotażu](2026-10-29-navilo-technical-design.md) oraz [plan implementacji i kalendarz](../plans/2026-10-29-navilo-pilot.md), oba zaakceptowane 29 października 2026 r. Tego samego dnia, po przeglądzie architektury, użytkowniczka zatwierdziła trzy zmiany: odchudzenie zakresu kont i audytu na pilotaż (m.in. bez soft delete i resetu hasła e-mailem), duplikowanie piętra w edytorze oraz przechowywanie podkładów w PostgreSQL zamiast na wolumenie, a także pięć doprecyzowań technicznych, w tym punkt decyzyjny (pierwotnie 12 listopada, obecnie po zadaniu 7 planu) oparty na zmierzonym czasie przygotowania danych. Szczegóły w rozdziale 13 projektu technicznego. Do ustalenia pozostaje sposób realizacji. Szczegóły jawnie pozostawione do doprecyzowania nie zmieniają automatycznie zatwierdzonych wymagań PRD.
