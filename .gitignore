@@ -1,5 +1,5 @@
 # Hospital source plans are confidential and must never be committed
-/*.pdf
-/*.dwg
-/*.dxf
+*.pdf
+*.dwg
+*.dxf
 /source-plans/
