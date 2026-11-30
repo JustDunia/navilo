@@ -5,7 +5,7 @@ Status: zaakceptowany przez użytkowniczkę 29 października 2026 r. Dokument ok
 
 ## 1. Problem i cel
 
-Pacjenci i odwiedzający mają trudności z odnalezieniem oddziałów w dużym szpitalu. Navilo ma pomóc osobie nieznającej budynku dotrzeć od wejścia głównego do właściwego wejścia na oddział, dzięki jasnym instrukcjom dojścia i pomocniczej mapie.
+Pacjenci i odwiedzający mają trudności z odnalezieniem oddziałów w dużym szpitalu. Navilo ma pomóc osobie nieznającej budynku dotrzeć od wejścia do szpitala do właściwego wejścia na oddział, do poradni, bądź innych lokalizacji, dzięki jasnym instrukcjom dojścia i pomocniczej mapie.
 
 Podstawowy scenariusz: użytkownik skanuje kod QR w budynku, otwiera aplikację w przeglądarce, wybiera oddział i otrzymuje trasę. Może też otworzyć aplikację przez link i samodzielnie wskazać punkt startowy.
 
@@ -25,7 +25,7 @@ Podstawowy scenariusz: użytkownik skanuje kod QR w budynku, otwiera aplikację 
 - W pilotażu zakres dostępności tras ograniczamy do wykluczenia schodów i korzystania z windy przy zmianie kondygnacji. Pozostałe kryteria dostępności tras odkładamy na później; nie blokują pierwszego uruchomienia.
 - Domyślnym językiem jest polski. Pilotaż może być wyłącznie po polsku; od początku wymagane jest przygotowanie projektu do wielojęzyczności, aby dodanie kolejnego języka wymagało jedynie dostarczenia tłumaczeń i ich włączenia, bez przebudowy aplikacji.
 - Pierwszym dodatkowym językiem po pilotażu będzie angielski. Poprawność tłumaczeń zweryfikuje autorka.
-- Po języku angielskim planowane jest dodanie języka rosyjskiego.
+- Po języku angielskim planowane jest dodanie języka rosyjskiego i ukraińskiego.
 - Aplikacja ma być publicznie dostępna, a dostęp nowych administratorów ograniczony na początku rozwoju.
 - Hosting publicznej aplikacji pozostaje w gestii autorki. Wybrany dostawca: Railway. Szczegóły wdrożenia i konfiguracji zasobów zostaną określone w projekcie technicznym.
 - Budżet na utrzymanie podczas pilotażu: 100 zł miesięcznie. Dobór hostingu powinien uwzględniać aplikację, bazę danych, przechowywanie map i kopie zapasowe oraz pozostawiać rezerwę na pozostałe koszty. Założenie robocze: limit dotyczy całkowitego wydatku, z uwzględnieniem podatków.
@@ -49,7 +49,20 @@ Podstawowy scenariusz: użytkownik skanuje kod QR w budynku, otwiera aplikację 
 - Pilotaż obejmuje minimalny edytor wizualny do przygotowania i aktualizacji danych nawigacyjnych przez autorkę. Ręczne wpisywanie współrzędnych i połączeń w plikach nie jest podstawowym sposobem pracy.
 - Wybrane uwierzytelnianie administratorów: ASP.NET Core Identity w backendzie Navilo. Na start logowanie e-mailem i hasłem oraz sesja w ciasteczku HttpOnly i Secure, z ochroną operacji zapisu przed CSRF. Konta tworzy autorka, bez publicznej rejestracji. W przyszłości możliwe dodanie logowania przez Google powiązanego z kontem Navilo. Keycloak nie jest elementem przyjętego rozwiązania.
 - Budżet pracy autorki: około 6 godzin tygodniowo, ze wsparciem agentów AI.
-- Termin uruchomienia pilotażu: **11 grudnia 2026 r.**
+- Termin uruchomienia pilotażu: **do ustalenia**. Pierwotny termin 11 grudnia 2026 r. i wszystkie daty etapów w dokumentach są nieaktualne (ustalenie z 30 listopada 2026 r.); obowiązuje kolejność prac z planu implementacji.
+- Ustalenia z 30 listopada 2026 r.:
+  - Typowy użytkownik: rodzic z dzieckiem, zestresowany, raczej z dzieckiem w nosidełku niż z wózkiem.
+  - Interfejs użytkownika jest projektowany przed rozpoczęciem implementacji; projekt UI jest pierwszym etapem planu.
+  - Aplikacja ma być maksymalnie zabezpieczona przed botami i włamaniami. Każdy PR do głównej gałęzi poprzedza audyt bezpieczeństwa.
+  - Pipeline CI powstaje na początku prac. Planowanie i śledzenie projektu odbywa się w GitHub Projects.
+  - Szczególna uwaga na dostępność aplikacji dla osób niedowidzących.
+  - Backend w .NET 11 i EF Core 11.
+  - Nazwy tabel i atrybutów w bazie w snake_case.
+  - Cały kod po angielsku; komentarzy w kodzie jak najmniej, a niezbędne po angielsku.
+  - Otrzymane plany techniczne obejmują na razie jedno piętro (parter) kilku bloków; to wektorowe pliki PDF.
+  - Repozytorium GitHub projektu jest publiczne. Nic w repozytorium nie może pozwolić jednoznacznie zidentyfikować szpitala: bez nazwy szpitala, a nazwy oddziałów tylko ogólne.
+  - Autorka posiada już własną domenę; zostanie użyta dla aplikacji i kodów QR.
+  - Zmiany poziomu w obrębie jednego piętra (stopnie, pochylnie, platformy między blokami) są częścią modelu tras; stopnie są wykluczane w wariancie bez schodów.
 - Dotychczasowe PDF-y to materiał historyczny. Ich wybory technologiczne, harmonogramy, koszty i założenie open source nie są zatwierdzonymi wymaganiami.
 
 ## 3. Proponowany zakres pilotażu — do potwierdzenia
@@ -68,6 +81,8 @@ Poniższe decyzje są propozycjami autora PRD, a nie ustaleniami użytkowniczki.
 - Ręczny wybór nowego startu umożliwia ponowne wyznaczenie trasy bez skanowania.
 - Zgodnie z ustalonym wymaganiem: język domyślny to polski, a projekt od początku jest przygotowany do wielojęzyczności. Pilotaż nie wymaga udostępnienia dodatkowego języka.
 - Czytelny tekst, duże elementy dotykowe, obsługa czytników ekranu w podstawowym przepływie i przekazywanie informacji także innymi środkami niż kolor.
+- Zgodnie z ustaleniem z 30 listopada 2026 r. dostępność dla osób niedowidzących jest wymaganiem priorytetowym: wysoki kontrast, działanie przy powiększonym tekście, pełna obsługa czytników ekranu i trasa zrozumiała bez mapy. Szczegółowe kryteria określa projekt techniczny (rozdział 16) i projekt UI.
+- Obsługa jedną ręką i minimum decyzji na ekranie, ponieważ typowy użytkownik trzyma dziecko i działa w stresie.
 
 ### Przygotowanie do wielojęzyczności — wymaganie ustalone, szczegóły proponowane
 
@@ -77,11 +92,11 @@ Poniższe decyzje są propozycjami autora PRD, a nie ustaleniami użytkowniczki.
 - Nazwa zgodna z fizycznym oznakowaniem szpitala pozostaje dostępna również w obcojęzycznej wersji, aby pacjent mógł rozpoznać cel na tablicach. Wyszukiwanie uwzględnia nazwy w wybranym języku i oryginalne nazwy polskie.
 - Przygotowanie danych, także w wariancie plikowym bez panelu, uwzględnia tłumaczenia od pierwszej wersji. Uproszczone mapy powinny pozwalać na wyświetlanie tłumaczonych etykiet bez ponownego przygotowywania całego obrazu.
 - Angielski jest pierwszym dodatkowym językiem planowanym po pilotażu; autorka zweryfikuje poprawność tłumaczeń interfejsu, nazw i opisów miejsc oraz instrukcji dojścia przed ich publikacją. Kompletna wersja angielska nie jest warunkiem uruchomienia pilotażu po polsku; gotowość projektu do dodawania tłumaczeń jest obowiązkowa od pierwszej wersji.
-- Następnie planowana jest wersja rosyjska, dodawana przez ten sam mechanizm tłumaczeń. Sposób weryfikacji rosyjskich tłumaczeń zostanie określony przy ich przygotowaniu i nie blokuje pilotażu.
+- Następnie planowana jest wersja rosyjska i ukraińska, dodawana przez ten sam mechanizm tłumaczeń. Sposób weryfikacji rosyjskich i ukraińskich tłumaczeń zostanie określony przy ich przygotowaniu i nie blokuje pilotażu.
 
 ### Model tras
 
-- Mapa obejmuje cały niezbędny ciąg dojścia od wejścia głównego do skrzydła, nawet jeśli fragment prowadzi poza skrzydłem.
+- Mapa obejmuje cały niezbędny ciąg dojścia od wejścia do szpitala do skrzydła, nawet jeśli fragment prowadzi poza skrzydłem.
 - Cele oznaczają konkretne, potwierdzone wejścia dla pacjentów lub odwiedzających, a nie środek obszaru oddziału na planie.
 - Rzuty są tłem. Trasy wynikają z osobno zdefiniowanych, dozwolonych przejść i połączeń między kondygnacjami.
 - Trzy warianty zgodne z ustaleniem: **optymalny** (domyślny), **bez windy**, **bez schodów**.
@@ -168,6 +183,8 @@ Liczba uczestników i próg powodzenia nie zostały ustalone. Należy je uzgodni
 
 ## 8. Czas i sposób pracy
 
+> **Nieaktualne daty (30 listopada 2026 r.):** terminarz się przesunął. Daty i podział na tygodnie w tym rozdziale mają charakter historyczny; obowiązuje kolejność prac z planu implementacji, a nowy termin uruchomienia ustali autorka. Pozostałe zasady rozdziału (budżet godzin, warunek uruchomienia, punkty kontrolne jako kolejność ograniczania ryzyk) nadal obowiązują.
+
 6 godzin tygodniowo oznacza około 24–26 godzin pracy autorki miesięcznie. Limit obejmuje decyzje produktowe, ocenę pracy AI, przygotowanie map, testy i utrzymanie.
 
 Agenci AI mogą pomagać przy implementacji, dokumentacji i automatycznej weryfikacji. Nie zastąpią potwierdzenia faktycznej dostępności przejść, czytelności oznakowania ani testów z użytkownikami na miejscu.
@@ -205,7 +222,7 @@ To kolejność ograniczania ryzyk, a nie gotowy plan programistyczny.
 
 ## 9. Technologia i przyszły rozwój
 
-- Proponowany backend: .NET, zgodnie z kompetencjami autorki. Wersję dobierzemy do wspieranych wydań w momencie rozpoczęcia implementacji.
+- Backend: .NET 11 z EF Core 11 (ustalenie z 30 listopada 2026 r.), zgodnie z kompetencjami autorki.
 - Frontend: React + TypeScript; prezentacja map: Leaflet z lokalnym układem współrzędnych (CRS.Simple); baza danych: PostgreSQL z Entity Framework Core i Npgsql; hosting: Railway. Wybory pochodzą z rozmowy po akceptacji PRD. Szczegóły wdrożeń, przechowywania map i konfiguracji zasobów pozostają do projektu technicznego. Nie dziedziczymy automatycznie PostGIS, Redis, MAUI ani Aspire ze starych analiz.
 - Tożsamość administratorów: ASP.NET Core Identity, bez osobnej usługi Keycloak. React korzysta z uwierzytelnionej sesji w ciasteczku; publiczna rejestracja pozostaje wyłączona. Architektura umożliwia późniejsze powiązanie konta z Google. Członkostwo w organizacjach i dostęp do budynków pozostają odpowiedzialnością Navilo, niezależnie od dostawcy logowania.
 - Silnik tras: niezależny moduł TypeScript działający w przeglądarce, przyjmujący opublikowany graf, początek, cel i wariant trasy. Nie zależy od komponentów React, biblioteki map ani bezpośrednich wywołań API. Backend odpowiada za przechowywanie, weryfikację i publikację danych, a nie obliczanie każdej trasy pacjenta. Pobranie grafu nie oznacza jeszcze kompletnego trybu offline: zapis danych i zasobów oraz obsługa aktualizacji pozostają do późniejszego wdrożenia.
@@ -223,9 +240,12 @@ To kolejność ograniczania ryzyk, a nie gotowy plan programistyczny.
 
 Najważniejsze przed szczegółowym planem implementacji:
 
-1. Po otrzymaniu planów: rozpoznać format i poziom szczegółowości oraz dobrać sposób przygotowania podkładów na reprezentatywnym przykładzie. Format jest obecnie nieznany; nie zakładamy konkretnego formatu importu.
+1. Po otrzymaniu planów: rozpoznać format i poziom szczegółowości oraz dobrać sposób przygotowania podkładów na reprezentatywnym przykładzie. Stan na 30 listopada 2026 r.: otrzymane plany parteru to wektorowe PDF-y (A0) z rysunkami projektowymi; trzeba potwierdzić, czy odpowiadają stanowi obecnemu, i ocenić półautomatyczne wyodrębnienie ścian.
+2. ~~Model różnic poziomów w obrębie jednej kondygnacji~~ — rozstrzygnięte 30 listopada 2026 r.: krawędzie stopni i pochylni oraz platforma jednego piętra (projekt techniczny, rozdział 15).
+3. ~~Widoczność repozytorium GitHub~~ — rozstrzygnięte 30 listopada 2026 r.: repozytorium publiczne (projekt techniczny, rozdział 14).
+4. Termin uruchomienia pilotażu i dokładny zakres budynku po otrzymaniu kompletu planów.
 
-Do rozstrzygnięcia przed uruchomieniem: dokładna lista oddziałów, nazwy i numeracja kondygnacji, lista punktów startowych, urządzenia testowe, zasięg sieci oraz kryteria oceny testów.
+Do rozstrzygnięcia przed uruchomieniem: dokładna lista oddziałów i poradni, wejścia do szpitala, nazwy i numeracja kondygnacji, lista punktów startowych, urządzenia testowe, zasięg sieci oraz kryteria oceny testów.
 
 ## 11. Podstawa dokumentu
 

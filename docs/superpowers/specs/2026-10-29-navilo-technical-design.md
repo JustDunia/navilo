@@ -3,20 +3,25 @@
 Data: 29 października 2026 r.
 Status: zaakceptowany przez użytkowniczkę 29 października 2026 r. Dokument stanowi podstawę planu implementacji. Szczegóły jawnie odłożone na etap implementacji lub przyszłe funkcje zachowują ten status.
 Wymagania: [PRD v1.0](2026-10-29-navilo-design.md).
-Cel: pilotaż 11 grudnia 2026 r., siedem kondygnacji, około 36 godzin czasu autorki i wsparcie agentów. Hosting: Railway, budżet 100 zł miesięcznie.
+Cel: pilotaż obejmujący siedem kondygnacji (zakres budynku do potwierdzenia na podstawie kompletu planów), około 6 godzin czasu autorki tygodniowo i wsparcie agentów. Termin uruchomienia: do ustalenia — daty z wcześniejszych wersji są nieaktualne (30 listopada 2026 r.). Hosting: Railway za Cloudflare, budżet 100 zł miesięcznie.
 
 ## 1. Wybory uzupełniające
 
 | Obszar | Propozycja |
 |---|---|
-| API i host aplikacji | ASP.NET Core 10, EF Core 10, Npgsql zgodny z EF Core 10 |
+| API i host aplikacji | .NET 11 (SDK 11.0.100, STS do listopada 2028 r.), ASP.NET Core 11, EF Core 11, Npgsql EF Core 11 (wymaga PostgreSQL ≥ 16) |
 | Frontend | React, TypeScript strict, Vite, React Router, TanStack Query |
 | Mapa | Leaflet 1.9.4; bezpośredni adapter w komponencie React, bez dodatkowej biblioteki opakowującej |
 | Silnik tras | Osobny pakiet TypeScript; Dijkstra, bez zależności od React i API |
 | Języki | i18next i react-i18next; pl, później en i ru |
 | Testy | xUnit i integracje z prawdziwym PostgreSQL w Dockerze; Vitest dla TypeScript; Playwright dla przepływów przeglądarkowych |
 | Budowanie frontendu | Node.js 24 LTS, npm i pojedynczy package-lock.json w repozytorium |
-| Uruchomienie | Jeden kontener aplikacji i jeden PostgreSQL; podkłady w bazie, bez wolumenu aplikacji |
+| Uruchomienie | Jeden kontener aplikacji i jeden PostgreSQL ≥ 16; podkłady w bazie, bez wolumenu aplikacji; Cloudflare przed aplikacją |
+| Nazewnictwo bazy | snake_case dla tabel, kolumn, kluczy, indeksów i ograniczeń (rozdział 17) |
+| Kod | Angielski: kod, identyfikatory, testy, commity, PR, logi; komentarze tylko niezbędne, po angielsku (rozdział 17) |
+| Proces i CI | GitHub (repozytorium, Projects, Actions); PR do `main` z CI i audytem bezpieczeństwa (rozdział 14) |
+| Bezpieczeństwo | Cloudflare (WAF, Bot Fight Mode, rate limiting, Turnstile), ASP.NET Core RateLimiter, nagłówki i CSP, skany gitleaks, zależności, SAST, Trivy, OWASP ZAP (rozdział 14) |
+| Dostępność | WCAG 2.2 AA, dla ścieżki pacjenta wymagania rozszerzone; axe-core w Playwright (rozdział 16) |
 
 Wersje poprawek oraz pozostałych pakietów należy sprawdzić i przypiąć podczas tworzenia projektu. Pliki lock i global.json stają się obowiązującym zestawem; nie używać pływających wersji latest w produkcji. PostgreSQL: ta sama wspierana wersja główna lokalnie i na Railway, ustalona przy pierwszym wdrożeniu na podstawie dostępnego obrazu. Nie potrzebujemy PostGIS, Redis, osobnego produkcyjnego serwera Node ani frameworka SSR do pilotażu. Aspire nie jest częścią początkowego środowiska; można je dodać później, gdy pojawi się konkretna potrzeba diagnostyczna.
 
@@ -110,9 +115,9 @@ W pilotażu pełny dokument jest zapisywany po kliknięciu „Zapisz”. Wysyła
 - schemaVersion: 1; buildingId; revisionId; publishedAt (chwila UTC); name: LocalizedText; mainStartNodeId; publicMarkers: {id,nodeId}[].
 - floors: { id, label: LocalizedText, order, assetId, widthMeters, heightMeters }[]. order jest kolejnością, nie etykietą widoczną dla pacjenta.
 - nodes: { id, floorId, x, y, kind, label: LocalizedText, description: LocalizedText, isPublicStart }[]. kind: waypoint | entrance | elevator | stairs | landmark.
-- edges: { id, fromNodeId, toNodeId, kind, connectorId: string | null, bidirectional, isEnabled, lengthMeters, forwardInstructionOverride: LocalizedText | null, reverseInstructionOverride: LocalizedText | null }[]. kind: corridor | elevator | stairs. connectorId jest wymagany dla windy/schodów, null dla korytarza; grupuje ten sam fizyczny łącznik między kondygnacjami. Override jest opcjonalną wskazówką dla konkretnego kierunku przejścia, nie obowiązkowym opisem każdej krawędzi.
+- edges: { id, fromNodeId, toNodeId, kind, connectorId: string | null, bidirectional, isEnabled, lengthMeters, forwardInstructionOverride: LocalizedText | null, reverseInstructionOverride: LocalizedText | null }[]. kind: corridor | elevator | stairs | steps | ramp. connectorId jest wymagany dla windy/schodów, null dla korytarza, stopni (`steps`) i pochylni (`ramp`); grupuje ten sam fizyczny łącznik między kondygnacjami albo platformę między poziomami jednego piętra (rozdział 15). Override jest opcjonalną wskazówką dla konkretnego kierunku przejścia, nie obowiązkowym opisem każdej krawędzi.
 - destinations: { id, nodeId, name: LocalizedText, aliases: Record<string,string[]>, unavailableReason: LocalizedText | null }[].
-- routing: { walkingMetersPerSecond, elevatorBoardingSeconds, elevatorSecondsPerFloor, stairsSecondsPerFloor, policyVersion }.
+- routing: { walkingMetersPerSecond, elevatorBoardingSeconds, elevatorSecondsPerFloor, stairsSecondsPerFloor, stepsPenaltySeconds, policyVersion }. Koszt `steps` i `ramp` to czas przejścia długości krawędzi; `steps` dodaje stepsPenaltySeconds (propozycja początkowa: 10 s).
 - assets: { id, url, contentType, sha256 }[]; wyłącznie uproszczone podkłady przeznaczone do publikacji.
 
 Identyfikatory: UUID v7. W .NET używamy typu Guid i jawnego generowania Guid.CreateVersion7(); nie istnieje osobny typ kolumny „GuidV7”. PostgreSQL przechowuje klucze encji i odpowiadające im FK w natywnych kolumnach uuid, nie varchar/text. API serializuje je jako standardowy tekst UUID, a TypeScript używa string. Wewnątrz JSONB identyfikatory pozostają tekstem UUID, ponieważ są elementami dokumentu JSON, nie osobnymi kolumnami relacyjnymi. Wszystkie nowe identyfikatory biznesowe, w tym punkty, przejścia, kondygnacje, łączniki i QR, mają wersję 7; edytor generuje nowe ID elementów przez zgodny generator UUID v7 w TypeScript. API sprawdza poprawność i unikalność, ale identyfikator nigdy nie zastępuje autoryzacji. Używamy IdentityUser<Guid>, IdentityRole<Guid> i zgodnego kontekstu Identity, z jawnym nadaniem v7 podczas tworzenia konta/roli. CreatedBy/UpdatedBy/DeletedBy/PublishedBy mają typ Guid lub Guid? w .NET i uuid w PostgreSQL, z null tylko w opisanych przypadkach operacji systemowych. Techniczne tabele bibliotek zachowują własne wymagane rodzaje kluczy. Czasu utworzenia nie odtwarzamy z UUID zamiast CreatedAt.
@@ -139,7 +144,7 @@ Kalibracja edytora: dwa kliknięcia na podkładzie i podanie znanej odległości
 
 Interfejs silnika: findRoute(pkg, {startNodeId, destinationId, mode}) -> RouteResult. mode: optimal | noElevators | noStairs. Wynik ma status ok | alreadyAtDestination | noRoute | invalidInput, nodeIds, edge traversals z kierunkiem, totalCostSeconds i floorSegments. Nie zwracamy czasu jako obietnicy rzeczywistego dotarcia.
 
-Algorytm: Dijkstra z nieujemnymi wagami. Najpierw wykluczamy isEnabled=false i krawędzie zakazane przez tryb. bidirectional=false dopuszcza tylko from→to. Przejścia korytarzowe muszą być na tym samym piętrze, a winda/schody między różnymi piętrami. Połączenie windy tworzymy tylko dla kondygnacji rzeczywiście przez nią obsługiwanych; istnienie punktu „winda” nie wystarcza. Połączenia nie zawierają obszarów prywatnych; ich isEnabled nie jest sposobem ukrywania poufnych danych w publicznym pakiecie.
+Algorytm: Dijkstra z nieujemnymi wagami. Najpierw wykluczamy isEnabled=false i krawędzie zakazane przez tryb. bidirectional=false dopuszcza tylko from→to. Przejścia korytarzowe, stopnie (`steps`) i pochylnie (`ramp`) muszą być na tym samym piętrze, schody (`stairs`) łączą różne piętra, a winda łączy różne piętra albo — jako platforma — dwa poziomy tego samego piętra (rozdział 15). Połączenie windy tworzymy tylko dla kondygnacji rzeczywiście przez nią obsługiwanych; istnienie punktu „winda” nie wystarcza. Połączenia nie zawierają obszarów prywatnych; ich isEnabled nie jest sposobem ukrywania poufnych danych w publicznym pakiecie.
 
 Topologia łączników jest walidowana: każdy węzeł windy należy do dokładnie jednego connectorId windy, a wszystkie incydentne krawędzie elevator mają ten sam identyfikator i końce typu elevator. Dwie windy na piętrze muszą mieć dwa osobne węzły, połączone ewentualnie korytarzem. Analogicznie grupujemy schody; krawędź stairs nie może używać connectorId windy. Connector ma najwyżej jeden węzeł na kondygnację. Zakazane są połączenia do samego siebie. Dzięki temu stanów (nodeId,elevatorConnectorId|null) jest najwyżej 2×liczba węzłów; limit rozmiaru grafu nie ukrywa dowolnego mnożnika liczby wind. Backend i walidator TS odrzucają naruszenie tych reguł, sprawdzane wspólnymi przypadkami z testdata/conformance/, a test wydajności uwzględnia wiele różnych wind.
 
@@ -155,7 +160,7 @@ Pierwszy odcinek po QR/ręcznym wyborze oraz po wyjściu z windy/schodów nie ma
 
 Publikacja nie wymaga ręcznych instrukcji na wszystkich krawędziach. Wymaga poprawnej geometrii, nazw miejsc i poprawności tych override, które faktycznie dodano. Autorka ocenia automatyczne instrukcje w podglądzie i akceptuje je po sprawdzeniu w budynku. W UI pokazujemy kroki i odcinek mapy na danym piętrze; „Dalej” to ręczne przeglądanie, nie potwierdzenie śledzenia pozycji. Nazwa początku to „Punkt startowy”, bez ruchomego znacznika pozycji.
 
-Wariant noStairs wyklucza schody, a noElevators windy we wszystkich przypadkach. Awaria/wyłączenie windy w danych daje alternatywę zgodną z wariantem lub noRoute. Silnik nie wraca do zakazanego środka transportu. Równe koszty rozstrzygamy deterministycznie według identyfikatorów, aby podgląd i pacjent widzieli ten sam wynik.
+Wariant noStairs wyklucza schody i stopnie (`steps`), a noElevators windy i platformy we wszystkich przypadkach; pochylnie (`ramp`) są dozwolone w każdym wariancie. Awaria/wyłączenie windy w danych daje alternatywę zgodną z wariantem lub noRoute. Silnik nie wraca do zakazanego środka transportu. Równe koszty rozstrzygamy deterministycznie według identyfikatorów, aby podgląd i pacjent widzieli ten sam wynik.
 
 ## 6. API i publikacja
 
@@ -192,7 +197,7 @@ current: Cache-Control no-cache z ETag wynikającym z revisionId. Przed nowym wy
 
 ## 7. QR i trwałość identyfikatorów
 
-Kod drukowany: https://<domena-navilo>/b/{buildingId}/q/{markerId}. Domena własna powinna zostać wybrana przed drukiem stałych oznaczeń; domena techniczna Railway wystarcza do testów. buildingId wskazuje, którego current pobrać, a markerId jest rozwiązywany wewnątrz tego pakietu. Nie wpisujemy numeru rewizji, nodeId ani nazwy oddziału do QR. Zmiana nazwy nie zmienia markerId ani nodeId.
+Kod drukowany: https://<domena-navilo>/b/{buildingId}/q/{markerId}. Autorka posiada własną domenę (ustalenie z 30 listopada 2026 r.); stały adres aplikacji w tej domenie, za Cloudflare, ustalamy przed drukiem stałych oznaczeń. Domena techniczna Railway służy wyłącznie do testów. buildingId wskazuje, którego current pobrać, a markerId jest rozwiązywany wewnątrz tego pakietu. Nie wpisujemy numeru rewizji, nodeId ani nazwy oddziału do QR. Zmiana nazwy nie zmienia markerId ani nodeId.
 
 Publiczna trasa QR otwiera aplikację i pobiera current budynku podanego w URL. Dopiero z publicMarkers tego samego pakietu odczytuje nodeId dla markerId. Nie ma osobnego endpointu rozwiązującego marker ani automatycznego logowania. Cel w sessionStorage jest tylko wskazówką: zachowujemy go po kolejnym QR wyłącznie w tym samym budynku i jeśli nadal istnieje. Nowy budynek usuwa poprzedni cel. Nie używamy wybranego celu jako dowodu pozycji.
 
@@ -216,7 +221,7 @@ Codzienne backupy bazy (obejmują mapy) oraz niezależny eksport pg_dump poza pr
 
 Konta operator tworzy poleceniem administracyjnym jednorazowo, z nadaniem członkostwa. Nie wystawiamy endpointu register przez MapIdentityApi bez ograniczeń. Wyłączona publiczna rejestracja jest testowana przez bezpośrednie żądanie HTTP, nie tylko brak przycisku w React.
 
-Cookie: HttpOnly, Secure w produkcji, SameSite=Lax, 8 h sesji bez automatycznego przedłużania w pilotażu. Ochrona CSRF obejmuje login, logout i wszystkie zapisy panelu. Token CSRF nie jest tokenem logowania; frontend pobiera go z dedykowanego endpointu i odświeża po zalogowaniu lub wylogowaniu, ponieważ tożsamość sesji się zmienia. Przy utracie sesji zachowujemy niezapisany stan w pamięci karty i prosimy o ponowne logowanie, nie zapisujemy sekretów w localStorage. Dane robocze nie trafiają do analityki ani logów żądań.
+Cookie: prefiks `__Host-`, HttpOnly, Secure w produkcji, SameSite=Strict (zmiana z Lax 30 listopada 2026 r.; panel i API działają pod tym samym origin), 8 h sesji bez automatycznego przedłużania w pilotażu. Logowanie chronią dodatkowo Turnstile i osobny limit prób (rozdział 14). Ochrona CSRF obejmuje login, logout i wszystkie zapisy panelu. Token CSRF nie jest tokenem logowania; frontend pobiera go z dedykowanego endpointu i odświeża po zalogowaniu lub wylogowaniu, ponieważ tożsamość sesji się zmienia. Przy utracie sesji zachowujemy niezapisany stan w pamięci karty i prosimy o ponowne logowanie, nie zapisujemy sekretów w localStorage. Dane robocze nie trafiają do analityki ani logów żądań.
 
 Klucze Data Protection przechowujemy trwale przez EF Core w PostgreSQL; ich backup obejmuje baza. Nie polegamy na efemerycznym dysku kontenera. Parametry połączenia i hasła znajdują się w sekretach Railway. W pilotażu nie ma resetu hasła przez e-mail ani dostawcy poczty: zmianę hasła i blokadę konta wykonuje operator poleceniem CLI (zmiana hasła odświeża security stamp, co unieważnia istniejące sesje). Reset przez e-mail z tokenami Identity i IEmailSender dodamy przed udostępnieniem kont kolejnym osobom. W pilotażu bez Google, MFA można dodać po wdrożeniu podstawowego procesu; sam operator musi używać silnego unikalnego hasła.
 
@@ -232,22 +237,25 @@ Duplikowanie piętra (decyzja z 29 października 2026 r., w zakresie pilotażu):
 
 ## 11. Punkty kontrolne i kryteria pomiarowe
 
-- Do 5 listopada: przykładowy plan, jedna uproszczona mapa, znana odległość do kalibracji, lista 7 etykiet pięter, główny start, wybrane wejścia docelowe; działający pierwszy przepływ na danych testowych.
-- Do 12 listopada: minimalny edytor zapisuje piętro; autorka wprowadza jeden rzeczywisty odcinek i ocenia czas przygotowania danych. To wcześniejszy termin roboczy edytora niż ogólny harmonogram PRD, aby wykryć trudności przed przygotowaniem wszystkich pięter.
-- **12 listopada — decyzja „kontynuujemy / zmieniamy założenia”** (decyzja z 29 października 2026 r.). Na podstawie zmierzonego czasu: (a) uproszczenia jednego podkładu, (b) naniesienia grafu jednego piętra w edytorze i (c) pozostałego zakresu programistycznego autorka szacuje łączny czas do 26 listopada. Jeśli szacunek mieści się w pozostałym budżecie godzin — kontynuujemy według planu. Jeśli nie — tego samego dnia ustalamy jedną z opcji: dodatkowe godziny lub pomoc przy przygotowaniu podkładów, przesunięcie terminu albo uzgodnioną zmianę zakresu. Nie zdejmujemy pięter automatycznie. Wynik i uzasadnienie zapisujemy w docs/pilot/map-preparation.md.
-- Do 19 listopada: publikacja, QR i działająca trasa między piętrami; tygodniowy pomiar Railway i korekta parametrów.
-- Do 26 listopada: dane wszystkich siedmiu kondygnacji przygotowane i sprawdzone; brak nowych funkcji po tym punkcie bez zmiany terminu lub zasobów.
-- 27 listopada–3 grudnia: testy z pięcioma osobami nieznającymi tras, minimum dwa zadania na osobę. Proponowany próg: co najmniej 8/10 zadań ukończonych bez pytania o drogę i zero tras przez niedozwolone przejścia. Mała próba służy wykryciu problemów, nie dowodowi skuteczności dla całej populacji.
-- 4–10 grudnia: poprawki, próba odtworzenia, wydruk i montaż QR, sprawdzenie na miejscu.
-- 11 grudnia: uruchomienie pilotażu obejmującego siedem kondygnacji.
+Daty punktów kontrolnych z wersji z 29 października 2026 r. są nieaktualne; obowiązuje kolejność. Numery zadań odnoszą się do planu implementacji.
+
+1. Zatwierdzony projekt interfejsu (zadanie 1) oraz działające repozytorium, GitHub Project, CI i skany bezpieczeństwa (zadanie 2).
+2. Przykładowy plan, jedna uproszczona mapa, znana odległość do kalibracji, etykiety pięter, główny start, wybrane wejścia docelowe; działający pierwszy przepływ na danych testowych (zadania 3–4).
+3. Minimalny edytor zapisuje piętro; autorka wprowadza jedno rzeczywiste piętro i mierzy czas przygotowania danych (zadania 5–6).
+4. **Decyzja „kontynuujemy / zmieniamy założenia”** (decyzja z 29 października 2026 r.) bezpośrednio po punkcie 3. Na podstawie zmierzonego czasu: (a) uproszczenia jednego podkładu, (b) naniesienia grafu jednego piętra w edytorze i (c) pozostałego zakresu programistycznego autorka szacuje łączny czas do przygotowania danych wszystkich pięter. Jeśli szacunek mieści się w budżecie godzin — kontynuujemy według planu. Jeśli nie — ustalamy jedną z opcji: dodatkowe godziny lub pomoc przy przygotowaniu podkładów, przesunięcie terminu albo uzgodnioną zmianę zakresu. Nie zdejmujemy pięter automatycznie. Wynik i uzasadnienie zapisujemy w prywatnych notatkach autorki poza repozytorium (zanonimizowane podsumowanie w docs/pilot/README.md).
+5. Publikacja, QR i działająca trasa między piętrami; wdrożenie za Cloudflare, tygodniowy pomiar Railway i korekta parametrów (zadania 7–9, 11).
+6. Dane wszystkich kondygnacji pilotażu przygotowane i sprawdzone; od tej chwili brak nowych funkcji bez zmiany terminu lub zasobów (zadania 10, 12).
+7. Testy z pięcioma osobami nieznającymi tras, minimum dwa zadania na osobę, w miarę możliwości z udziałem osoby z obniżoną ostrością wzroku. Proponowany próg: co najmniej 8/10 zadań ukończonych bez pytania o drogę i zero tras przez niedozwolone przejścia. Mała próba służy wykryciu problemów, nie dowodowi skuteczności dla całej populacji.
+8. Poprawki, próba odtworzenia, wydruk i montaż QR, sprawdzenie na miejscu.
+9. Uruchomienie pilotażu w terminie ustalonym przez autorkę.
 
 Propozycje technicznych progów: trasa testowa do 5 000 węzłów / 15 000 krawędzi liczona poniżej 500 ms na fizycznym telefonie testowym; aplikacja z jedną mapą do interakcji w ciągu 5 s w co najmniej 9 z 10 prób na sieci szpitalnej, przy jawnie zapisanym urządzeniu i warunkach. To cele do sprawdzenia, nie obietnice bez pomiaru. Jeśli nieosiągalne, zapisujemy przyczynę i zmieniamy zasoby/format map przed uruchomieniem.
 
-Brak planów, czasochłonne upraszczanie rysunków lub niemożność przetestowania danych do 26 listopada wymagają ponownej rozmowy o zasobach i terminie. Nie zdejmujemy siedmiu kondygnacji z zakresu i nie zastępujemy spacerów testami automatycznymi.
+Brak planów, czasochłonne upraszczanie rysunków lub niemożność przetestowania danych przed etapem testów z użytkownikami wymagają ponownej rozmowy o zasobach i terminie. Nie zdejmujemy siedmiu kondygnacji z zakresu i nie zastępujemy spacerów testami automatycznymi.
 
 ## 12. Akceptacja i dalsze doprecyzowanie
 
-Projekt zaakceptowano 29 października 2026 r., w tym .NET 10, wspólny host React i API, dokument roboczy grafu w JSONB, PNG/WebP na wejściu do edytora, automatyczne instrukcje z opcjonalnymi wskazówkami, metry i kalibrację, wolumen map (zastąpiony przechowywaniem w PostgreSQL, rozdział 13) oraz początkowy pomiar wdrożenia bez usypiania. Akceptacja obejmuje opisane zasady audytu, UUID v7, UTC, soft delete (odłożony na czas po pilotażu, rozdział 13) i uproszczone current. Następnie doprecyzowano, że soft delete dotyczy istotnych rekordów biznesowych, bez pojedynczych elementów grafu. Progi testów z punktu 11 stanowią cele do sprawdzenia w opisanych warunkach, nie gwarancje bez pomiaru. Szczegóły bibliotek i kodu należy doprecyzować w planie zadań bez rozszerzania produktu. Akceptacja projektu nie oznacza utworzenia usług Railway ani rozpoczęcia implementacji.
+Projekt zaakceptowano 29 października 2026 r., w tym .NET 10 (zmienione na .NET 11 30 listopada 2026 r.), wspólny host React i API, dokument roboczy grafu w JSONB, PNG/WebP na wejściu do edytora, automatyczne instrukcje z opcjonalnymi wskazówkami, metry i kalibrację, wolumen map (zastąpiony przechowywaniem w PostgreSQL, rozdział 13) oraz początkowy pomiar wdrożenia bez usypiania. Akceptacja obejmuje opisane zasady audytu, UUID v7, UTC, soft delete (odłożony na czas po pilotażu, rozdział 13) i uproszczone current. Następnie doprecyzowano, że soft delete dotyczy istotnych rekordów biznesowych, bez pojedynczych elementów grafu. Progi testów z punktu 11 stanowią cele do sprawdzenia w opisanych warunkach, nie gwarancje bez pomiaru. Szczegóły bibliotek i kodu należy doprecyzować w planie zadań bez rozszerzania produktu. Akceptacja projektu nie oznacza utworzenia usług Railway ani rozpoczęcia implementacji.
 
 ## 13. Zmiany po przeglądzie architektury (29 października 2026 r.)
 
@@ -261,6 +269,48 @@ Po przeglądzie architektury użytkowniczka zatwierdziła trzy zmiany zakresu (1
 6. **Rewalidacja current przez cache HTTP przeglądarki** zamiast ręcznej obsługi ETag w kliencie; serwer nadal zwraca ETag i 304 (rozdział 6).
 7. **Graf w jsonb jako string** z jawną serializacją System.Text.Json, bez mapowania JSON typów złożonych EF Core (rozdział 3).
 8. **Punkt decyzyjny 12 listopada** oparty na zmierzonym czasie przygotowania podkładu i piętra (rozdział 11).
+
+## 14. Bezpieczeństwo i proces zmian (30 listopada 2026 r.)
+
+Wymaganie użytkowniczki: aplikacja ma być maksymalnie zabezpieczona przed botami i włamaniami, a każdy PR do `main` poprzedza audyt bezpieczeństwa.
+
+**Model zagrożeń pilotażu.** Część publiczna jest anonimowa i tylko do odczytu: główne ryzyka to scraping, atak kosztowy (transfer i CPU na Railway) oraz DDoS. Panel administracyjny ma zapis i publikację: ryzyka to przejęcie konta (zgadywanie haseł, credential stuffing), CSRF, XSS przez dane grafu, nadużycie uploadu, wyciek danych roboczych lub innej organizacji. Infrastruktura: wyciek sekretów, podatne zależności, błędna konfiguracja.
+
+**Warstwa brzegowa — Cloudflare (plan darmowy).** DNS własnej domeny w Cloudflare z proxy, TLS Full (strict), ochrona DDoS, Bot Fight Mode, reguły WAF i rate limiting dla `/api/auth/*` i `/admin`. Turnstile na formularzu logowania administratora (weryfikacja tokenu po stronie serwera); nie na ścieżce pacjenta, aby nie utrudniać dostępu osobom z niepełnosprawnościami. Aplikacja ustala adres IP klienta wyłącznie z nagłówków zaufanego proxy. Domena techniczna Railway nie jest używana w QR ani komunikacji.
+
+**Warstwa aplikacji.** ASP.NET Core RateLimiter: globalny limit per IP dla API publicznego, ostry limit per IP i per konto dla logowania, 429 z Retry-After. Identity lockout, minimum 14 znaków hasła, sesja w ciasteczku `__Host-` HttpOnly, Secure, SameSite=Strict, CSRF dla wszystkich zapisów. Nagłówki: Content-Security-Policy bez `unsafe-inline`/`unsafe-eval` dla skryptów i z `frame-ancestors 'none'`, HSTS, X-Content-Type-Options `nosniff`, Referrer-Policy, Permissions-Policy; brak nagłówków ujawniających serwer. Limity rozmiaru żądań; upload z walidacją rzeczywistego formatu. Dane z grafu wyświetlane wyłącznie jako tekst. Zasoby frontendu (w tym krój pisma) serwowane z własnego origin, bez zewnętrznych CDN. Kontener uruchamiany jako użytkownik bez uprawnień root; baza dostępna tylko przez prywatną sieć Railway, z użytkownikiem aplikacji bez uprawnień administracyjnych.
+
+**Repozytorium i CI.** GitHub Actions od zadania 2: gitleaks (historia i każdy PR), skan podatności zależności .NET i npm z blokadą przy znaleziskach wysokich, analiza statyczna CodeQL, secret scanning z push protection, Trivy dla obrazu, OWASP ZAP baseline dla wdrożenia testowego, Dependabot, akcje przypięte do SHA, minimalne uprawnienia `GITHUB_TOKEN`. Plany źródłowe szpitala są wykluczone przez .gitignore i dodatkowo sprawdzane w CI.
+
+**Audyt bezpieczeństwa przed każdym PR do `main`.** Część automatyczna (CI jak wyżej) oraz przegląd zmian pod kątem bezpieczeństwa: `/security-review` w Claude Code na diffie PR i checklista z szablonu PR (uwierzytelnienie i autoryzacja, izolacja organizacji, walidacja wejścia, ujawnianie danych, sekrety, nagłówki i CSP, limity, zależności). Wynik i decyzja dla każdego znaleziska trafiają do sekcji „Security audit” opisu PR. Znaleziska wysokie i krytyczne blokują merge; świadome przyjęcie ryzyka wymaga decyzji autorki zapisanej w PR. Merge wykonuje autorka.
+
+**Repozytorium publiczne** (decyzja autorki z 30 listopada 2026 r.). Daje bezpłatnie CodeQL, secret scanning z push protection i egzekwowane rulesets dla `main` (wymagany PR, zielone CI, zakaz force push). Konsekwencje: kod, dokumentacja i cała historia są publiczne, więc nie mogą zawierać sekretów, planów źródłowych, danych osobowych ani szczegółów z planów technicznych wykraczających poza zgodę szpitala na uproszczone mapy. Commity używają adresu e-mail no-reply GitHub. Przed pierwszym push przeglądamy historię i dokumentację (plan, zadanie 2).
+
+**Anonimowość szpitala.** Repozytorium nie może zawierać niczego, co pozwala jednoznacznie zidentyfikować szpital: nazwy szpitala i miejscowości, oznaczeń budynków i bloków, rzędnych i wymiarów z planów ani konkretnych nazw oddziałów i poradni (tylko nazwy ogólne). Dotyczy kodu, dokumentacji, danych testowych i fixture, opisów PR, issue i commitów. Rzeczywiste dane szpitala istnieją tylko w bazie produkcyjnej i w prywatnych notatkach autorki. Audyt bezpieczeństwa PR obejmuje sprawdzenie tej zasady.
+
+**Śledzenie prac.** GitHub Projects: każde zadanie planu jest issue w projekcie „Navilo pilot” (Todo, In progress, In review, Done); PR zamyka issue.
+
+## 15. Zmiany poziomu w obrębie kondygnacji
+
+Otrzymane plany parteru pokazują, że części budynku mają różne poziomy odniesienia. Na jednej nazwanej kondygnacji występuje więc różnica wysokości rzędu metra, pokonywana schodami, pochylnią lub dźwigiem między częściami budynku. Pierwotny model (rozdział 5) dopuszczał schody i windy wyłącznie między różnymi kondygnacjami.
+
+**Decyzja autorki z 30 listopada 2026 r.: przyjęto.** Dwa nowe rodzaje krawędzi w obrębie jednego piętra: `steps` (kilka stopni; wykluczane w wariancie noStairs, dozwolone w pozostałych) i `ramp` (pochylnia; dozwolona we wszystkich wariantach), bez connectorId. Platforma lub dźwig między poziomami tego samego piętra jest modelowany jako `elevator` z własnym connectorId i dokładnie dwoma węzłami na tym piętrze; łącznik jest więc albo międzykondygnacyjny (najwyżej jeden węzeł na kondygnację), albo platformą jednego piętra (dokładnie dwa węzły), co zachowuje ograniczenie liczby stanów wyszukiwania. Odrzucona alternatywa: osobne „kondygnacje” dla każdego poziomu bloku — pacjent widzi na oznakowaniu jeden parter. Zmiana wchodzi do BuildingPackageV1 przed pierwszą publikacją. Węzły po obu stronach `steps`/`ramp` są zwykłymi punktami (waypoint lub landmark).
+
+## 16. Dostępność dla osób niedowidzących (30 listopada 2026 r.)
+
+Wymaganie użytkowniczki: szczególna uwaga na dostępność dla osób niedowidzących. Minimum dla całej aplikacji: WCAG 2.2 AA. Dla ścieżki pacjenta dodatkowo: kontrast tekstu instrukcji ≥ 7:1, pozostałego tekstu ≥ 4.5:1, elementów graficznych ≥ 3:1; poprawne działanie przy powiększeniu tekstu do 200% i systemowym dużym rozmiarze czcionki (jednostki rem, brak poziomego przewijania przy 320 px); cele dotyku ≥ 48×48 px; widoczny fokus; pełna obsługa VoiceOver i TalkBack z ogłaszaniem zmiany kroku; obsługa `prefers-reduced-motion`, `prefers-color-scheme` i wymuszonego wysokiego kontrastu; brak limitów czasu; trasa w pełni zrozumiała bez mapy, a mapa rozróżnialna bez koloru. Szczegóły ustala projekt UI (zadanie 1). Weryfikacja: axe-core w testach Playwright w CI, testy ręczne z czytnikami ekranu na fizycznych telefonach, udział osoby z obniżoną ostrością wzroku w testach z użytkownikami, jeśli to możliwe.
+
+Typowy użytkownik (ustalenie użytkowniczki): rodzic z dzieckiem, zestresowany, raczej z dzieckiem w nosidełku niż z wózkiem — telefon w jednej ręce i podzielona uwaga. Projekt UI uwzględnia obsługę jedną ręką i minimum decyzji na ekranie.
+
+## 17. Konwencje kodu i bazy (30 listopada 2026 r.)
+
+- Cały kod, identyfikatory, nazwy testów, komunikaty commitów (Conventional Commits), tytuły i opisy PR oraz komunikaty logów są po angielsku. Komentarze tylko tam, gdzie są niezbędne do zrozumienia nieoczywistej decyzji, po angielsku. Dokumentacja projektu pozostaje po polsku; teksty interfejsu wyłącznie w plikach tłumaczeń.
+- Nazwy w PostgreSQL w snake_case: tabele (np. `building_revision`, `map_asset_content`, `organization_member`), kolumny (`created_at`, `draft_version`), klucze, indeksy i ograniczenia, także dla tabel Identity i Data Protection. Klasy i właściwości C# zachowują konwencje .NET (PascalCase), a JSON API camelCase. Konwencję zapewnia pakiet EFCore.NamingConventions. Jeżeli nie ma wersji zgodnej z EF Core 11 albo nie działa poprawnie (także dla tabel Identity i Data Protection), realizacja zatrzymuje się i autorka decyduje o dalszym postępowaniu; nie wprowadzamy własnej konwencji bez jej decyzji (ustalenie z 30 listopada 2026 r.). Test sprawdza nazwy w modelu i migracji.
+- Nazwy encji w rozdziale 3 (np. MapAssetContent, BuildingRevision) oznaczają typy C#; odpowiadające im tabele mają nazwy snake_case.
+
+## 18. Zmiany z 30 listopada 2026 r.
+
+Na podstawie uwag użytkowniczki: projekt interfejsu jako pierwsze zadanie planu, przed implementacją; repozytorium GitHub, GitHub Projects, CI i audyt bezpieczeństwa przed każdym PR od drugiego zadania; maksymalna ochrona przed botami i włamaniami (rozdział 14); dostępność dla osób niedowidzących (rozdział 16); .NET 11, EF Core 11 i Npgsql 11; snake_case w bazie i kod po angielsku (rozdział 17); daty i harmonogram nieaktualne (rozdział 11 opisuje kolejność). Na podstawie analizy otrzymanych planów: różnice poziomów w obrębie parteru — przyjęto krawędzie `steps` i `ramp` oraz platformę jednego piętra (rozdział 15). Decyzje autorki: repozytorium publiczne (rozdział 14), wykorzystanie posiadanej domeny (rozdział 7), EFCore.NamingConventions z eskalacją do autorki w razie problemów (rozdział 17). Sesja administratora: SameSite=Strict i prefiks `__Host-` zamiast SameSite=Lax.
 
 ## Źródła techniczne sprawdzone 29 października 2026 r.
 
