@@ -6,7 +6,7 @@
 
 **Architecture:** Jedna aplikacja ASP.NET Core udostępnia API i frontend React. Dane robocze są zapisywane w PostgreSQL, publikacja tworzy niezmienne rewizje. Silnik TypeScript jest współdzielony przez podgląd edytora i aplikację pacjenta.
 
-**Tech Stack:** .NET 11 (SDK 11.0.100), ASP.NET Core 11, EF Core 11, Npgsql EF Core 11, PostgreSQL ≥ 16, React, TypeScript strict, Vite, Leaflet 1.9.4, i18next, Vitest, xUnit, Playwright z axe-core, Docker, GitHub Actions, GitHub Projects, Railway, Cloudflare. Szczegóły w projekcie technicznym.
+**Tech Stack:** .NET 11 (SDK 11.0.100), ASP.NET Core 11, EF Core 11, Npgsql EF Core 11, PostgreSQL ≥ 16, React, TypeScript strict, Vite, Leaflet 1.9.4, i18next, Vitest, xUnit, Playwright z axe-core, Docker, GitHub Actions, GitHub Projects, Railway. Szczegóły w projekcie technicznym.
 
 **Spec:** [PRD](../specs/2026-10-29-navilo-design.md), [projekt techniczny](../specs/2026-10-29-navilo-technical-design.md).
 
@@ -27,7 +27,7 @@ Status: zaakceptowany przez użytkowniczkę 29 października 2026 r.; zaktualizo
 - **Anonimowość szpitala (decyzja autorki z 30 listopada 2026 r.):** repozytorium jest publiczne, więc nic w kodzie, dokumentacji, danych testowych, opisach PR, issue, komunikatach commitów ani historii nie może pozwolić jednoznacznie zidentyfikować szpitala: bez nazwy szpitala i miejscowości, bez oznaczeń budynków i bloków, rzędnych i wymiarów z planów, a nazwy oddziałów i poradni wyłącznie ogólne (np. „Oddział A”, „Poradnia specjalistyczna”). Rzeczywiste dane szpitala istnieją tylko w bazie produkcyjnej i w prywatnych notatkach autorki poza repozytorium.
 - **Język kodu:** cały kod, identyfikatory, nazwy testów, komunikaty commitów, tytuły PR i komunikaty logów po angielsku. Komentarze tylko tam, gdzie są niezbędne, po angielsku. Dokumentacja projektu pozostaje po polsku; teksty interfejsu wyłącznie w plikach tłumaczeń.
 - **Proces zmian:** każda zmiana trafia do `main` wyłącznie przez PR z gałęzi zadania. Przed merge wymagane są: zielone CI (testy, build, skany bezpieczeństwa) oraz audyt bezpieczeństwa opisany w PR. Merge wykonuje autorka po akceptacji.
-- **Bezpieczeństwo:** maksymalna ochrona przed botami i włamaniami zgodnie z rozdziałem 14 projektu technicznego (Cloudflare przed aplikacją, rate limiting, Turnstile przy logowaniu administratora, nagłówki bezpieczeństwa, CSP, skany zależności, sekretów, kodu i obrazu).
+- **Bezpieczeństwo:** maksymalna ochrona przed botami i włamaniami zgodnie z rozdziałem 14 projektu technicznego (ochrona DDoS Railway, rate limiting i lockout w aplikacji, logowanie dwuskładnikowe administratorów wymagane poza środowiskiem deweloperskim, nagłówki bezpieczeństwa, CSP bez wyjątków, skany zależności, sekretów, kodu i obrazu; Cloudflare jako procedura awaryjna, nie w pilotażu).
 - **CI:** GitHub Actions od zadania 2; każde kolejne zadanie rozszerza pipeline o własne testy.
 - **Śledzenie projektu:** GitHub Projects; każde zadanie planu jest issue w projekcie, PR zamyka swoje issue.
 - **Dostępność:** WCAG 2.2 AA jako minimum dla całej aplikacji; dla ścieżki pacjenta dodatkowo kontrast tekstu instrukcji co najmniej 7:1, poprawne działanie przy powiększeniu tekstu do 200% i systemowym dużym rozmiarze czcionki, pełna obsługa czytników ekranu (VoiceOver, TalkBack) oraz brak informacji przekazywanej wyłącznie kolorem lub wyłącznie mapą. Automatyczne testy axe-core w CI.
@@ -62,7 +62,7 @@ Repozytorium jest publiczne (decyzja autorki z 30 listopada 2026 r.), więc ochr
 
 ## Zależności i wykonawcy zadań
 
-Zadanie można rozpocząć dopiero po zakończeniu (merge PR) zadań, od których zależy. „Agent” oznacza agenta AI pracującego według CLAUDE.md; działania na kontach autorki (GitHub, Railway, Cloudflare, rejestrator domeny) agent wykonuje wyłącznie po potwierdzeniu autorki w danej sesji albo wykonuje je autorka.
+Zadanie można rozpocząć dopiero po zakończeniu (merge PR) zadań, od których zależy. „Agent” oznacza agenta AI pracującego według CLAUDE.md; działania na kontach autorki (GitHub, Railway, OVH) agent wykonuje wyłącznie po potwierdzeniu autorki w danej sesji albo wykonuje je autorka.
 
 | Zadanie | Zależy od | Wykonawca |
 |---|---|---|
@@ -76,7 +76,7 @@ Zadanie można rozpocząć dopiero po zakończeniu (merge PR) zadań, od któryc
 | 8. Publikacja i QR | 5, 7 | agent |
 | 9. Nawigacja pacjenta | 1, 4, 8 | agent |
 | 10. Języki | 9 | agent |
-| 11. Wdrożenie | 3 (próbne wdrożenie szkieletu); pełne po 8 | agent przygotowuje konfigurację; usługi Railway i Cloudflare, DNS i sekrety — autorka albo agent po jej potwierdzeniu |
+| 11. Wdrożenie | 3 (próbne wdrożenie szkieletu); pełne po 8 | agent przygotowuje konfigurację; usługi Railway, DNS w OVH i sekrety — autorka albo agent po jej potwierdzeniu |
 | 12. Dane i odbiór | 7, 8, 9, 11 | autorka (dane, spacery, testy z użytkownikami); agent pomocniczo |
 
 Zadania 1 i 2 mogą przebiegać równolegle. Zadanie 4 może przebiegać równolegle z zadaniem 5 po zakończeniu zadania 3.
@@ -88,7 +88,7 @@ Zadania 1 i 2 mogą przebiegać równolegle. Zadanie 4 może przebiegać równol
 3. Winda obsługująca wybrane kondygnacje i dwie różne windy nie tworzą nieistniejącego połączenia; test w zadaniu 4.
 4. Bezpośredni URL do assetu lub endpointu innej organizacji nie ujawnia danych; test w zadaniu 5 i 8.
 5. Nowe wejście QR po publikacji z usuniętym/dezaktywowanym startem nie zachowuje starej pozycji; test w zadaniu 9.
-6. Logowanie administratora jest odporne na zgadywanie haseł i boty (rate limiting, lockout, Turnstile), a publiczne API nie pozwala na tani atak kosztowy; testy w zadaniach 3, 5 i 11.
+6. Logowanie administratora jest odporne na zgadywanie haseł i boty (rate limiting, lockout, logowanie dwuskładnikowe), adresu IP klienta nie da się podrobić nagłówkiem, a publiczne API nie pozwala na tani atak kosztowy; testy w zadaniach 3, 5 i 11.
 7. Ścieżka pacjenta jest w pełni używalna czytnikiem ekranu i przy powiększeniu 200%; testy w zadaniach 9 i 10.
 
 ## Struktura plików i reguły
@@ -112,8 +112,8 @@ src/Navilo.Api/
   Program.cs
   Contracts/BuildingPackageV1.cs
   Contracts/BuildingDraftDto.cs
-  Security/{SecurityHeaders,RateLimiting,TurnstileVerifier}.cs
-  Identity/{AuthEndpoints,MembershipAuthorization,UserProvisioningCommand}.cs
+  Security/{SecurityHeaders,RateLimiting,ClientIpResolver}.cs
+  Identity/{AuthEndpoints,MfaEndpoints,MembershipAuthorization,UserProvisioningCommand}.cs
   Data/{NaviloDbContext,BuildingEntities}.cs
   Data/Migrations/
   Buildings/{DraftEndpoints,DraftService,GraphValidator}.cs
@@ -141,7 +141,7 @@ testdata/conformance/{valid,invalid}/   # wspólne przypadki walidatorów .NET i
 testdata/maps/example-floor.png
 docs/superpowers/specs/YYYY-MM-DD-navilo-ui-design.md
 docs/ui/prototype/                   # klikalny prototyp HTML z zadania 1
-docs/operations/{deployment,backup-restore,pilot-checklist}.md
+docs/operations/{deployment,backup-restore,incident-bots,pilot-checklist}.md
 docs/pilot/README.md                 # wyłącznie zanonimizowane podsumowania; pełne zapisy pilotażu poza repozytorium
 ```
 
@@ -161,7 +161,7 @@ Weryfikacja zbiorcza po przygotowaniu narzędzi: `dotnet test Navilo.slnx`, `npm
 - [ ] Opisz przepływy pacjenta: QR → wybór celu → trasa; link → wybór startu i celu → trasa; zmiana wariantu; zmiana startu bez skanowania; brak trasy dla wariantu; nieaktywny QR; brak sieci i błąd pobierania; nowa publikacja w trakcie korzystania; cel na innym piętrze i zmiana poziomu w obrębie piętra.
 - [ ] Opisz przepływy edytora: logowanie; wybór budynku i piętra; wgranie i kalibracja podkładu; dodawanie, przesuwanie i łączenie punktów; połączenia pionowe; duplikowanie piętra; cele i punkty QR; podgląd trzech wariantów; walidacja i publikacja; wydruk QR.
 - [ ] Zaprojektuj ekrany aplikacji pacjenta (telefon, od 320 px): wejście z QR, wybór celu z wyszukiwarką, widok trasy (bieżący krok, lista kroków, mapa piętra), zmiana wariantu, stany błędów i pustych wyników. Zasady: obsługa jedną ręką (główne akcje w zasięgu kciuka), cele dotyku co najmniej 48×48 px, jeden krok widoczny naraz z możliwością rozwinięcia listy, instrukcja tekstowa jako źródło informacji, a mapa jako pomoc.
-- [ ] Zaprojektuj ekrany edytora (komputer, mysz i klawiatura) i ekran logowania z Turnstile oraz widok wydruku QR.
+- [ ] Zaprojektuj ekrany edytora (komputer, mysz i klawiatura) ekrany logowania: hasło, kod z aplikacji uwierzytelniającej, pierwsza konfiguracja logowania dwuskładnikowego (kod QR z tekstową alternatywą klucza, kody odzyskiwania) oraz widok wydruku QR.
 - [ ] Zdefiniuj tokeny projektu: paleta z kontrastem sprawdzonym narzędziem (tekst instrukcji ≥ 7:1, pozostały tekst ≥ 4.5:1, elementy graficzne ≥ 3:1), skala typografii w rem (bazowy tekst pacjenta co najmniej 18 px), odstępy, promienie, stany fokusu. Krój pisma z polskimi znakami i cyrylicą (ru, uk), hostowany lokalnie, bez zewnętrznych CDN (prywatność i CSP).
 - [ ] Zdefiniuj prezentację trasy na mapie rozróżnialną bez koloru (grubość, wzór linii, znaczniki startu i celu z etykietą tekstową), oznaczenia windy, schodów i pochylni oraz zachowanie przy zmianie piętra.
 - [ ] Spisz specyfikację dostępności: kolejność fokusu, role i etykiety ARIA, ogłaszanie zmiany kroku przez czytnik ekranu, działanie przy powiększeniu 200% i systemowym dużym tekście, `prefers-reduced-motion`, `prefers-color-scheme` i wymuszony wysoki kontrast, brak limitów czasu. Wymień scenariusze do testów automatycznych (axe-core) i ręcznych (VoiceOver, TalkBack).
@@ -191,7 +191,7 @@ Weryfikacja zbiorcza po przygotowaniu narzędzi: `dotnet test Navilo.slnx`, `npm
 
 ## Task 3: Kontrakt budynku, działający szkielet i bazowe zabezpieczenia aplikacji
 
-**Files:** Create: global.json, Navilo.slnx, package.json, compose.yaml, Dockerfile; src/Navilo.Api/Program.cs, Observability/RequestDiagnostics.cs, Security/SecurityHeaders.cs, Security/RateLimiting.cs, Contracts/BuildingPackageV1.cs, Contracts/BuildingDraftDto.cs, Contracts/UtcInstantJsonConverter.cs; packages/contracts/src/generated.ts, index.ts; testdata/two-floor-package.json, testdata/conformance/; tests/Navilo.Api.Tests/ContractTests.cs, ConformanceTests.cs, DiagnosticsTests.cs, DateTimeContractTests.cs, SecurityHeadersTests.cs, RateLimitingTests.cs; packages/navigation/tests/contract.test.ts, conformance.test.ts. Modify: .github/workflows/ci.yml, security.yml.
+**Files:** Create: global.json, Navilo.slnx, package.json, compose.yaml, Dockerfile; src/Navilo.Api/Program.cs, Observability/RequestDiagnostics.cs, Security/SecurityHeaders.cs, Security/RateLimiting.cs, Security/ClientIpResolver.cs, Contracts/BuildingPackageV1.cs, Contracts/BuildingDraftDto.cs, Contracts/UtcInstantJsonConverter.cs; packages/contracts/src/generated.ts, index.ts; testdata/two-floor-package.json, testdata/conformance/; tests/Navilo.Api.Tests/ContractTests.cs, ConformanceTests.cs, DiagnosticsTests.cs, DateTimeContractTests.cs, SecurityHeadersTests.cs, RateLimitingTests.cs; packages/navigation/tests/contract.test.ts, conformance.test.ts. Modify: .github/workflows/ci.yml, security.yml.
 
 **Interfaces:** Produces: BuildingPackageV1 i BuildingDraftDto z projektu technicznego; `LocalizedText = Record<string,string>`; `validatePackage(value: unknown): PackageValidationResult`, gdzie wynik to `{ok:true,package:BuildingPackageV1}` lub `{ok:false,errors:ValidationIssue[]}`. ValidationIssue = `{code:string,path:string}`. Lokalny GET /health/live zwraca 200. Backend udostępnia dokument OpenAPI do generowania typów; publicznego endpointu z danymi przykładowego szpitala nie dodajemy.
 
@@ -205,7 +205,7 @@ Weryfikacja zbiorcza po przygotowaniu narzędzi: `dotnet test Navilo.slnx`, `npm
 - [ ] DateTimeContractTests: 2026-10-29T12:34:56+02:00 normalizuje się do 2026-10-29T10:34:56Z; chwila bez Z/offsetu jest odrzucona, a null akceptowany wyłącznie dla pola opcjonalnego. Zapisz RED, dodaj UtcInstantJsonConverter : JsonConverter<DateTimeOffset> z zasadami projektu, następnie GREEN. publishedAt ma kontrakt string/date-time; nie dodajemy pola strefy do danych budynku ani fixture.
 - [ ] Ustal tworzenie UUID v7: Guid.CreateVersion7() w .NET oraz generator v7 z biblioteki uuid w TypeScript, z wersją przypiętą w lockfile. Rzeczywiste fixture kontraktu zawierają poprawne UUID v7; czytelne nazwy w opisach testów są aliasami, nie formatem ID przesyłanego w API.
 - [ ] DiagnosticsTests: błąd testowego endpointu daje generyczny ProblemDetails z traceId, ten sam identyfikator znajduje się w przechwyconym logu wyjątku, a szczegóły wyjątku nie trafiają do odpowiedzi produkcyjnej. Potwierdź RED, dodaj centralną obsługę błędów i logi ILogger, następnie GREEN. Endpoint wywołujący błąd istnieje tylko w hostcie testowym.
-- [ ] SecurityHeadersTests i RateLimitingTests (RED, potem GREEN): każda odpowiedź ma Content-Security-Policy bez `unsafe-inline` i `unsafe-eval` dla skryptów, `frame-ancestors 'none'`, Strict-Transport-Security w produkcji, X-Content-Type-Options `nosniff`, Referrer-Policy `strict-origin-when-cross-origin`, Permissions-Policy wyłączającą nieużywane API; brak nagłówka Server i X-Powered-By. Limit rozmiaru żądania i globalny rate limiter per IP (ASP.NET Core RateLimiter) zwraca 429 z Retry-After; health endpoints są wyłączone z limitu. Adres IP klienta w produkcji pochodzi wyłącznie z nagłówka `CF-Connecting-IP`, i tylko gdy żądanie zawiera poprawny sekretny nagłówek pochodzenia dodawany przez Cloudflare (rozdział 14 projektu technicznego); bez niego żądanie produkcyjne jest odrzucane (poza health endpoints). Lokalnie i w testach adres pochodzi z połączenia. CSP jest ustawiana per obszar: ścieżka pacjenta i API — `script-src 'self'`, `style-src 'self'`; ekran logowania administratora dodatkowo `https://challenges.cloudflare.com` w `script-src` i `frame-src` (Turnstile, zadanie 5). Testy sprawdzają obie polityki.
+- [ ] SecurityHeadersTests i RateLimitingTests (RED, potem GREEN): każda odpowiedź ma Content-Security-Policy `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; frame-ancestors 'none'` (bez `unsafe-inline`, `unsafe-eval` i bez wyjątków dla zewnętrznych domen), Strict-Transport-Security w produkcji, X-Content-Type-Options `nosniff`, Referrer-Policy `strict-origin-when-cross-origin`, Permissions-Policy wyłączającą nieużywane API; brak nagłówka Server i X-Powered-By. Limit rozmiaru żądania i globalny rate limiter per IP (ASP.NET Core RateLimiter) zwraca 429 z Retry-After; health endpoints są wyłączone z limitu. Adres IP klienta wyznacza jeden komponent ClientIpResolver: domyślnie adres połączenia, a źródło z nagłówka brzegu hostingu włączane konfiguracją (ustawiane i weryfikowane w zadaniu 11); test sprawdza, że przy domyślnej konfiguracji podrobiony nagłówek X-Forwarded-For lub X-Real-IP nie zmienia adresu.
 - [ ] Przygotuj minimalny produkcyjny Dockerfile dla hosta .NET 11 (obraz runtime aspnet:11.0, użytkownik bez uprawnień root), a po dodaniu frontendu rozszerz o jego build i wwwroot. Wykonaj `docker build -t navilo:pilot .` i sprawdź /health/live przy porcie runtime. Zaplanuj próbne wdrożenie Railway po przeglądzie konfiguracji i kosztów. Nie konfiguruj dashboardu ani OTLP na tym etapie.
 - [ ] Rozszerz CI o joby .NET i npm oraz Trivy dla obrazu; dodaj sprawdzenie, że ponowne wygenerowanie kontraktu nie daje różnic.
 - [ ] Powtórz testy, `npm run contracts:generate` oraz `npm run check`; wynik GREEN, ponowne generowanie bez różnic w pliku typów.
@@ -241,22 +241,23 @@ expect(findRoute(pkg, sameStartAndGoal).status).toBe('alreadyAtDestination');
 
 ## Task 5: Konta, izolacja danych i trwały zapis wersji roboczej
 
-**Files:** Create: src/Navilo.Api/Data/NaviloDbContext.cs, BuildingEntities.cs, AuditSaveChangesInterceptor.cs, Data/Migrations/; Identity/AuthEndpoints.cs, MembershipAuthorization.cs, UserProvisioningCommand.cs; Security/TurnstileVerifier.cs; Buildings/DraftEndpoints.cs, DraftService.cs, GraphValidator.cs; tests/Navilo.Api.Tests/{Authentication,LoginProtection,Draft,OrganizationIsolation,Audit,NamingConvention}Tests.cs; apps/web/src/app/api.ts, features/auth/LoginPage.tsx.
+**Files:** Create: src/Navilo.Api/Data/NaviloDbContext.cs, BuildingEntities.cs, AuditSaveChangesInterceptor.cs, Data/Migrations/; Identity/AuthEndpoints.cs, MfaEndpoints.cs, MembershipAuthorization.cs, UserProvisioningCommand.cs; Buildings/DraftEndpoints.cs, DraftService.cs, GraphValidator.cs; tests/Navilo.Api.Tests/{Authentication,LoginProtection,Mfa,Draft,OrganizationIsolation,Audit,NamingConvention}Tests.cs; apps/web/src/app/api.ts, features/auth/LoginPage.tsx.
 
 **Zakres po przeglądzie (29 października 2026 r.):** bez soft delete, bez resetu hasła przez e-mail, bez IEmailSender/SMTP, bez ról Owner/Editor, bez macierzy stref czasowych i testów precyzji mikrosekund. Zmiana hasła i blokada konta są poleceniami CLI operatora.
 
 **Interfaces:** Consumes: BuildingDraftDto i publiczny kontrakt; projekt UI ekranu logowania z zadania 1. Produces: endpointy auth, list/create building i GET/PUT draft opisane w projekcie. `DraftService.SaveAsync(Guid buildingId, long expectedVersion, BuildingGraphDraft graph, IReadOnlyList<QrMarkerDraft> markers, ClaimsPrincipal actor, CancellationToken ct): Task<SaveDraftResult>`. SaveDraftResult: Saved(version), Conflict, NotFound lub Invalid(issues). `GraphValidator.Validate(BuildingGraphDraft graph, ValidationMode mode): IReadOnlyList<ValidationIssue>`; `ValidationMode.Save` sprawdza tylko integralność (unikalne id, poprawne odwołania, skończone liczby, topologia łączników) i odrzuca zapis kodem 400; `ValidationMode.Publish` dodatkowo kompletność (niepuste nazwy pl, mainStartNodeId, skalibrowane piętra z assetem, osiągalność celów) i blokuje tylko publikację. Brak instrukcji nie jest błędem w żadnym trybie.
 
 - [ ] Testy HTTP na PostgreSQL: anonimowy draft=401; użytkownik A nie czyta/edytuje budynku B (404); oba równoczesne zapisy expectedVersion=1 dają jeden 200 i jeden 409; niepoprawne odniesienia=400; /api/auth/register=404; zapis bez CSRF odrzucony; błędne logowanie daje generyczny komunikat, a seria błędnych prób włącza lockout.
-- [ ] LoginProtectionTests: endpoint logowania ma osobny, ostry limit per IP i per konto (np. 5 prób na minutę) z odpowiedzią 429; logowanie bez poprawnego tokenu Turnstile jest odrzucane po stronie serwera (weryfikacja przez API Cloudflare, w testach przez atrapę klienta HTTP); czas odpowiedzi dla nieistniejącego i istniejącego konta nie ujawnia istnienia konta.
+- [ ] LoginProtectionTests: endpoint logowania i weryfikacji kodu dwuskładnikowego mają osobny, ostry limit per IP i per konto (np. 5 prób na minutę) z odpowiedzią 429; błędne kody liczą się do lockout; czas odpowiedzi dla nieistniejącego i istniejącego konta nie ujawnia istnienia konta.
+- [ ] MfaTests (logowanie dwuskładnikowe TOTP z ASP.NET Core Identity, decyzja autorki z 30 listopada 2026 r.): poza środowiskiem Development poprawne hasło bez kodu nie tworzy sesji uprawniającej do API administracyjnego; konto bez skonfigurowanego MFA po podaniu hasła może wyłącznie przejść konfigurację (klucz, kod QR, potwierdzenie pierwszym kodem, 10 jednorazowych kodów odzyskiwania pokazanych raz); poprawny kod lub kod odzyskiwania kończy logowanie; kod odzyskiwania nie działa drugi raz; kod spoza okna czasu jest odrzucany (FakeTimeProvider). W środowisku Development MFA jest wyłączone konfiguracją; aplikacja w innym środowisku odmawia startu, jeśli konfiguracja próbuje je wyłączyć. Testy integracyjne działają w środowisku Testing z włączonym MFA i pomocnikiem generującym kody ze znanego klucza.
 - [ ] NamingConventionTests: model EF ma wszystkie nazwy tabel, kolumn, kluczy, indeksów i FK w snake_case, także dla tabel Identity i Data Protection; migracja tworzy takie same nazwy. Najpierw użyj pakietu EFCore.NamingConventions (`UseSnakeCaseNamingConvention()`) w wersji zgodnej z EF Core 11. Jeżeli pakiet nie ma zgodnej wersji, nie daje się zainstalować, nie obejmuje tabel Identity i Data Protection albo test nie przechodzi — zatrzymaj zadanie i zapytaj autorkę, co zrobić. Nie wprowadzaj własnej konwencji ani obejść bez jej decyzji (decyzja z 30 listopada 2026 r.).
 - [ ] Dodaj test autorstwa: utworzenie budynku przez A ustawia CreatedBy=UpdatedBy=A.Id; zapis przez uprawnioną osobę B zachowuje CreatedBy i CreatedAt, a zmienia UpdatedBy na B.Id i UpdatedAt. Wartości pochodzą z backendu; pola autorów przesłane przez klienta nie mogą ich nadpisać. Odrzucony zapis nie zmienia metadanych.
 - [ ] Rozszerz audyt na Organization, OrganizationMember, ApplicationUser, MapAsset i QrMarker przez IAuditableEntity i wspólny SaveChangesInterceptor. BuildingRevision ma CreatedAt/CreatedBy oraz PublishedAt/PublishedBy bez sztucznej edycji. Przetestuj aktora z sesji, UTC, operację bootstrap bez istniejącego użytkownika i atomowy zapis draftu omijający SaveChanges — ten ostatni musi jawnie ustawić Updated* w tej samej transakcji. Techniczne tabele Identity/Data Protection pozostają zgodne z bibliotekami.
 - [ ] Dodaj test z FakeTimeProvider: jedna operacja ma tę samą chwilę CreatedAt/UpdatedAt; po przesunięciu zegara zmienia się tylko UpdatedAt. Pola chwil są mapowane na timestamptz, a DateTimeOffset po odczycie z PostgreSQL ma Offset=0.
 - [ ] Uruchom `dotnet test --filter "FullyQualifiedName~AuthenticationTests|FullyQualifiedName~LoginProtectionTests|FullyQualifiedName~DraftTests|FullyQualifiedName~OrganizationIsolationTests|FullyQualifiedName~AuditTests|FullyQualifiedName~NamingConventionTests"`; potwierdź RED.
-- [ ] Zaimplementuj Identity, jawne endpointy bez publicznego register, autoryzację każdego buildingId, transakcyjny zapis JSONB z numerem wersji i migrację. DraftJson/PayloadJson są właściwościami string z HasColumnType("jsonb"); serializacja przez System.Text.Json z tymi samymi opcjami co API, bez ToJson/owned types EF. Od tego zadania ConformanceTests w .NET sprawdzają także wszystkie przypadki invalid/ o zakresie `graph` (GraphValidator w trybie Publish na grafie wyodrębnionym z pakietu) i wszystkie muszą przejść. Dodaj polecenia operatora (CLI w tym samym projekcie): utworzenie konta z członkostwem, zmiana hasła (odświeża security stamp) i blokada konta przez lockout Identity. Hasła nie trafiają do logów, historii poleceń ani repozytorium — polecenie wczytuje je z wejścia, nie z argumentu. Polityka haseł: minimum 14 znaków, sprawdzenie na liście haseł skompromitowanych nie jest wymagane w pilotażu.
+- [ ] Zaimplementuj Identity, jawne endpointy bez publicznego register, autoryzację każdego buildingId, transakcyjny zapis JSONB z numerem wersji i migrację. DraftJson/PayloadJson są właściwościami string z HasColumnType("jsonb"); serializacja przez System.Text.Json z tymi samymi opcjami co API, bez ToJson/owned types EF. Od tego zadania ConformanceTests w .NET sprawdzają także wszystkie przypadki invalid/ o zakresie `graph` (GraphValidator w trybie Publish na grafie wyodrębnionym z pakietu) i wszystkie muszą przejść. Dodaj polecenia operatora (CLI w tym samym projekcie): utworzenie konta z członkostwem, zmiana hasła (odświeża security stamp), blokada konta przez lockout Identity oraz reset MFA konta (np. po utracie telefonu; wymusza ponowną konfigurację przy następnym logowaniu i unieważnia sesje). Hasła nie trafiają do logów, historii poleceń ani repozytorium — polecenie wczytuje je z wejścia, nie z argumentu. Polityka haseł: minimum 14 znaków, sprawdzenie na liście haseł skompromitowanych nie jest wymagane w pilotażu.
 - [ ] Skonfiguruj Identity z kluczami Guid, w tym użytkownikami i odwołaniami audytowymi. Test integracyjny sprawdza wersję 7 nowych ID oraz typ uuid relacyjnych kolumn PK/FK w PostgreSQL; odczyt JSON API nadal zwraca standardowe ciągi UUID. Jawne v7 nie może zależeć od domyślnego generatora EF/Identity.
-- [ ] Dodaj React LoginPage zgodnie z projektem UI (z widżetem Turnstile i dostępną alternatywą tekstową) i klient API: CSRF przed zapisem i ponowne pobranie tokenu CSRF po login/logout, obsługa 401/409/429, bez tokenów sesji w localStorage. Cookie administratora: HttpOnly, Secure, SameSite=Strict, prefiks `__Host-`. Data Protection zgodnie z projektem.
+- [ ] Dodaj React LoginPage zgodnie z projektem UI (hasło, kod dwuskładnikowy lub kod odzyskiwania, pierwsza konfiguracja MFA z kodem QR i tekstową wersją klucza dla czytników ekranu) i klient API: CSRF przed zapisem i ponowne pobranie tokenu CSRF po login/logout, obsługa 401/409/429, bez tokenów sesji w localStorage. Cookie administratora: HttpOnly, Secure, SameSite=Strict, prefiks `__Host-`. Data Protection zgodnie z projektem.
 - [ ] Powtórz testy HTTP i `npm run check`; wynik GREEN; restart testowej aplikacji z zachowaniem kluczy nie wylogowuje poprawnej sesji, logout i zmiana hasła poleceniem operatora uniemożliwiają dalsze użycie sesji po walidacji security stamp.
 - [ ] PR: `feat: secure building drafts with identity and organization access` (audyt bezpieczeństwa ze szczególnym uwzględnieniem uwierzytelnienia, autoryzacji i izolacji organizacji).
 
@@ -308,7 +309,7 @@ expect(findRoute(pkg, sameStartAndGoal).status).toBe('alreadyAtDestination');
 
 **Files:** Create: apps/web/src/app/router.ts; features/navigation/BuildingPage.tsx, QrEntryPage.tsx, RouteView.tsx, routeSelection.ts, publicApi.ts; tests/e2e/patient-navigation.spec.ts, tests/e2e/patient-accessibility.spec.ts; features/navigation/__tests__/routeSelection.test.ts.
 
-**Interfaces:** Consumes: zatwierdzony projekt UI z zadania 1 (ekrany pacjenta, specyfikacja dostępności, zasady treści). `loadPublishedBuilding(buildingId:string): Promise<BuildingPackageV1>` pobiera current zwykłym fetch (domyślny tryb cache); rewalidację ETag/304 wykonuje cache HTTP przeglądarki, a funkcja zawsze zwraca pełny, zwalidowany pakiet. Bez własnego magazynu {etag,package} i ręcznego If-None-Match. Zmianę publikacji wykrywa porównanie revisionId z poprzednim pakietem. `findMarkerStart(pkg:BuildingPackageV1,markerId:string): string|null` odczytuje nodeId wyłącznie z pkg.publicMarkers. `reconcileSelection(pkg:BuildingPackageV1,previous:RouteSelection|null,startNodeId:string,source:StartSource): RouteSelection`. StartSource = {kind:'qr',markerId:string} | {kind:'manual'}. RouteSelection = {buildingId,startNodeId,destinationId:string|null,mode,source}. QrEntryPage pobiera buildingId i markerId z URL /b/:buildingId/q/:markerId. Dane z API są unknown do chwili walidacji. Żaden publiczny ekran nie inicjuje Identity ani nie ładuje Turnstile.
+**Interfaces:** Consumes: zatwierdzony projekt UI z zadania 1 (ekrany pacjenta, specyfikacja dostępności, zasady treści). `loadPublishedBuilding(buildingId:string): Promise<BuildingPackageV1>` pobiera current zwykłym fetch (domyślny tryb cache); rewalidację ETag/304 wykonuje cache HTTP przeglądarki, a funkcja zawsze zwraca pełny, zwalidowany pakiet. Bez własnego magazynu {etag,package} i ręcznego If-None-Match. Zmianę publikacji wykrywa porównanie revisionId z poprzednim pakietem. `findMarkerStart(pkg:BuildingPackageV1,markerId:string): string|null` odczytuje nodeId wyłącznie z pkg.publicMarkers. `reconcileSelection(pkg:BuildingPackageV1,previous:RouteSelection|null,startNodeId:string,source:StartSource): RouteSelection`. StartSource = {kind:'qr',markerId:string} | {kind:'manual'}. RouteSelection = {buildingId,startNodeId,destinationId:string|null,mode,source}. QrEntryPage pobiera buildingId i markerId z URL /b/:buildingId/q/:markerId. Dane z API są unknown do chwili walidacji. Żaden publiczny ekran nie inicjuje Identity.
 
 - [ ] Testy: wejście QR wybiera właściwy start; nowy QR w tym samym budynku zachowuje istniejący cel, w innym usuwa; nieistniejący cel po nowej rewizji jest czyszczony. Brak markerId i marker wycofany pokazują wybór początku bez zachowania starej pozycji. Błąd sieci nie pokazuje fałszywej aktualności.
 - [ ] Dodaj test zmiany publikacji: odpowiedź current v1 zawiera start A dla markera; kolejna odpowiedź current v2 zawiera start B i graf v2. Klient zmienia start na B, nawet jeśli A nadal istnieje. Przy tym samym revisionId zachowuje wybory bez zmian; nie miesza mapowania z innym grafem. Po publikacji dezaktywacji czyści start zamiast użyć A z pamięci. Marker z innego budynku nie daje poprawnego startu.
@@ -334,22 +335,24 @@ Formatter dat: `formatInstant(instant:string,locale:string): string`, oparty na 
 - [ ] `npm run test:e2e -- language-accessibility.spec.ts`, testy jednostkowe, kontrola klawiatury i odczyt podstawowego przepływu czytnikiem ekranu; GREEN lub jawnie zapisane problemy do naprawy przed uruchomieniem.
 - [ ] PR: `feat: prepare navigation and editor for translations` (audyt bezpieczeństwa).
 
-## Task 11: Wdrożenie Railway za Cloudflare i odtworzenie
+## Task 11: Wdrożenie Railway, domena i odtworzenie
 
-**Files:** Create: railway.toml; docs/operations/deployment.md, backup-restore.md; tests/Navilo.Api.Tests/DeploymentConfigurationTests.cs. Modify: Dockerfile z zadania 3, Program.cs, .github/workflows/security.yml i konfiguracja środowiskowa bez sekretów.
+**Files:** Create: railway.toml; docs/operations/deployment.md, backup-restore.md, incident-bots.md; tests/Navilo.Api.Tests/DeploymentConfigurationTests.cs. Modify: Dockerfile z zadania 3, Program.cs, .github/workflows/security.yml i konfiguracja środowiskowa bez sekretów.
 
-**Interfaces:** Runtime: PORT, ConnectionStrings__Navilo, PublicBaseUrl, Turnstile__SiteKey, Turnstile__SecretKey oraz lista zaufanych proxy. /health/live=200 procesu, /health/ready=200 gotowej aplikacji i bazy albo 503. Produkcyjne endpointy zawsze HTTPS. Bez wolumenu aplikacji i bez dostawcy poczty w pilotażu.
+**Interfaces:** Runtime: PORT, ConnectionStrings__Navilo, PublicBaseUrl oraz źródło adresu IP klienta (nagłówek brzegu Railway). /health/live=200 procesu, /health/ready=200 gotowej aplikacji i bazy albo 503. Produkcyjne endpointy zawsze HTTPS. Bez wolumenu aplikacji i bez dostawcy poczty w pilotażu.
 
-- [ ] Testy konfiguracji: brak produkcyjnego connection string nie uruchamia aplikacji w trybie gotowym; /api/unknown nie zwraca HTML SPA; prywatne pliki nie są udostępniane z wwwroot; cookie ma Secure/HttpOnly/SameSite=Strict, klucze Data Protection przetrwają restart; brak sekretu Turnstile w produkcji blokuje start; adres IP klienta jest odczytywany wyłącznie z nagłówka zaufanego proxy (Cloudflare).
+- [ ] Testy konfiguracji: brak produkcyjnego connection string nie uruchamia aplikacji w trybie gotowym; /api/unknown nie zwraca HTML SPA; prywatne pliki nie są udostępniane z wwwroot; cookie ma Secure/HttpOnly/SameSite=Strict, klucze Data Protection przetrwają restart; wyłączenie MFA w konfiguracji produkcyjnej blokuje start.
 - [ ] Uruchom `dotnet test --filter FullyQualifiedName~DeploymentConfigurationTests`; RED. Przygotuj wieloetapowy build Node/.NET i cache dla fingerprintowanych plików; index.html rewalidowany. CI uruchamia komplet testów, build, Trivy i sprawdzenie braku różnic wygenerowanego kontraktu.
 - [ ] Lokalnie: `docker compose up -d`, `docker build -t navilo:pilot .`; odpal z migracją i skonfigurowanym portem, sprawdź oba health endpointy, wyświetlenie wgranego podkładu oraz restart sesji. Sekrety przekazuj poza repozytorium.
 - [ ] Logi i sesja PostgreSQL domyślnie używają UTC. Nie dodawaj konfiguracji stref budynków ani mechanizmów harmonogramów.
 - [ ] Po przeglądzie konfiguracji i autoryzacji uruchom oddzielny projekt Navilo na Railway z PostgreSQL ≥ 16 (bez wolumenu aplikacji) i prywatnym połączeniem do bazy. Nie zmieniaj ustawień istniejącej aplikacji użytkowniczki ani jej limitów workspace bez uzgodnienia. Sam wybór Railway nie jest zgodą na dowolne nowe wydatki ponad 100 zł.
-- [ ] Cloudflare (plan darmowy) przed aplikacją: domena, którą autorka już posiada, z DNS przeniesionym do Cloudflare (przed zmianą serwerów nazw spisz istniejące rekordy DNS, np. poczty, i odtwórz je w Cloudflare; zmianę serwerów nazw u rejestratora wykonuje autorka), proxy dla domeny aplikacji, TLS Full (strict), Bot Fight Mode, reguły WAF i rate limiting dla `/api/auth/*` i `/admin`, ochrona DDoS. Aplikacja akceptuje ruch produkcyjny wyłącznie przez domenę za Cloudflare; domena techniczna Railway nie jest publikowana w QR. Turnstile skonfigurowany dla domeny. Reguła Transform w Cloudflare dodaje do każdego żądania do aplikacji sekretny nagłówek pochodzenia (wartość w sekretach Railway i Cloudflare); aplikacja w produkcji odrzuca żądania bez niego, co blokuje omijanie Cloudflare przez domenę techniczną Railway.
+- [ ] Ochrona brzegowa bez Cloudflare (decyzja autorki z 30 listopada 2026 r.): korzystamy z domyślnej ochrony DDoS Railway. Ustal empirycznie na wdrożeniu, który nagłówek brzegu Railway niesie adres klienta, skonfiguruj ClientIpResolver i dodaj test na wdrożeniu testowym: żądanie z podrobionym X-Forwarded-For/X-Real-IP nie zmienia adresu widzianego przez rate limiter. Ustaw alert kosztowy w Railway.
+- [ ] Domena autorki w OVH: rekord DNS kierujący adres aplikacji na domenę własną usługi Railway (zmianę w OVH wykonuje autorka lub agent po jej potwierdzeniu), certyfikat TLS wystawiony przez Railway, włączone DNSSEC i blokada transferu domeny, logowanie dwuskładnikowe na koncie OVH (autorka). Domena techniczna Railway nie jest publikowana w QR.
+- [ ] Procedura awaryjna docs/operations/incident-bots.md: kiedy włączyć „Under Attack Mode” Railway (zalew botów, nagły wzrost kosztów) i jak go wyłączyć; plan awaryjny wstawienia Cloudflare (plan darmowy) przed Railway — przeniesienie DNS z OVH z zachowaniem istniejących rekordów, sekretny nagłówek pochodzenia, adres klienta z `CF-Connecting-IP`, reguły WAF i limity. Cloudflare nie jest wdrażany w pilotażu bez decyzji autorki.
 - [ ] Skan dynamiczny OWASP ZAP (baseline) wdrożenia testowego w workflow security; znaleziska wysokie blokują wydanie.
 - [ ] Włącz codzienne kopie bazy (obejmują mapy), zaplanuj eksport pg_dump poza projekt i odtwórz do oddzielnej bazy; sprawdź publikację, podkłady i QR. Sprawdź polecenie operatora zmiany hasła na produkcji, bez ujawniania hasła w logach i historii poleceń.
 - [ ] Zbieraj zużycie przez 7 dni i czas wejścia po QR; zapisz projekcję pełnego miesiąca i wydatki dodatkowe (odnowienie domeny). Nie zmieniaj automatycznie kosztu na proporcjonalny do liczby pacjentów. Usypianie dopiero po pomiarze zachowania.
-- [ ] PR: `ops: deploy pilot behind Cloudflare with verified backups` (audyt bezpieczeństwa konfiguracji produkcyjnej).
+- [ ] PR: `ops: deploy pilot with custom domain and verified backups` (audyt bezpieczeństwa konfiguracji produkcyjnej).
 
 ## Task 12: Dane budynku i odbiór w szpitalu
 
@@ -362,8 +365,8 @@ Formatter dat: `formatInstant(instant:string,locale:string): string`, oparty na 
 - [ ] Wprowadź dane wszystkich pięter objętych pilotażem w edytorze, przejdź każdą trasę od wejścia do opublikowanego celu i sprawdź jej warianty. Zaznacz sprawdzenie przez autorkę w rejestrze. Wyjątki noRoute są jawne, nie ukryte.
 - [ ] Na fizycznym Androidzie i iPhonie sprawdź pierwszy QR, drugi QR, ręczny start, zmianę piętra/trybu, nieaktywny QR, brak internetu, długie nazwy, powiększony tekst systemowy i czytnik ekranu. Zapisz urządzenia, warunki i wyniki, w tym pomiar 5 s / 9 z 10 otwarć i 500 ms dla dużego grafu jako proponowane cele, wymagające zatwierdzenia.
 - [ ] Pięć osób nieznających testowych tras wykonuje po dwa zadania; co najmniej jedna osoba z obniżoną ostrością wzroku, jeśli to możliwe. Propozycja progu: 8/10 bez pytania o drogę, zero niedozwolonych przejść. Wynik negatywny powoduje poprawkę i powtórkę odpowiednich scenariuszy, nie zmianę zapisu wyniku.
-- [ ] Przed drukiem ustal stały adres aplikacji w domenie autorki (ta sama domena co w Cloudflare); zeskanuj każdy kod, sprawdź nazwę fizycznej lokalizacji i zamontuj w miejscach startu/odzyskiwania orientacji. QR ma czytelny opis miejsca i krótki adres tekstowy, nie tylko sam wzór.
-- [ ] Wykonaj checklistę odbioru: wszystkie kondygnacje pilotażu, działające cele, backend bez publicznej rejestracji, brak wycieku draftów/źródeł, ochrona Cloudflare i limity aktywne, backup i odtworzenie, koszt, kontakt do autorki i procedura aktualizacji w kilka dni.
+- [ ] Przed drukiem ustal stały adres aplikacji w domenie autorki; zeskanuj każdy kod, sprawdź nazwę fizycznej lokalizacji i zamontuj w miejscach startu/odzyskiwania orientacji. QR ma czytelny opis miejsca i krótki adres tekstowy, nie tylko sam wzór.
+- [ ] Wykonaj checklistę odbioru: wszystkie kondygnacje pilotażu, działające cele, backend bez publicznej rejestracji, brak wycieku draftów/źródeł, MFA wymagane dla wszystkich kont administratorów, limity aktywne, DNSSEC i blokada transferu domeny, backup i odtworzenie, koszt, kontakt do autorki i procedura aktualizacji w kilka dni.
 - [ ] Uruchom pilotaż w terminie ustalonym przez autorkę, po akceptacji tras. Krótko zapisz datę, numer publikacji i otwarte ograniczenia. Rozbudowa funkcji po zakończeniu przygotowania danych wymaga oceny wpływu na termin, nie jest automatyczna.
 
 ## Kolejność etapów i budżet autorki
@@ -376,7 +379,7 @@ Daty są nieaktualne; obowiązuje kolejność. Budżet autorki to około 6 godzi
 | 2. Rdzeń | 3, 4 | Kontrakt, szkielet z zabezpieczeniami, silnik tras na danych testowych |
 | 3. Edycja danych | 5, 6 | Logowanie, trwały zapis, edytor jednego piętra |
 | 4. Trasa end-to-end | 7, 8, 9 | Połączenia między piętrami i punkt decyzyjny autorki po zadaniu 7; publikacja, QR, nawigacja pacjenta z testami dostępności |
-| 5. Wdrożenie | 11 (może zacząć się równolegle z etapem 4) | Railway za Cloudflare, backup i odtworzenie, pomiar kosztów |
+| 5. Wdrożenie | 11 (może zacząć się równolegle z etapem 4) | Railway z własną domeną, backup i odtworzenie, procedura awaryjna, pomiar kosztów |
 | 6. Języki i dane | 10, 12 | Gotowość do tłumaczeń; dane wszystkich pięter pilotażu |
 | 7. Odbiór | 12 | Testy z użytkownikami i na telefonach, montaż QR, uruchomienie |
 
@@ -388,7 +391,7 @@ Po przeglądzie architektury 29 października 2026 r.: soft delete, reset hasła
 
 - Projekt interfejsu przed implementacją: 1; implementacja zgodna z projektem: 5–10.
 - Proces PR, CI, audyt bezpieczeństwa i śledzenie w GitHub Projects: 2 oraz każde zadanie.
-- Ochrona przed botami i włamaniami: 3 (nagłówki, CSP, rate limiting), 5 (logowanie, Turnstile, lockout), 8 (publiczne API), 11 (Cloudflare, ZAP).
+- Ochrona przed botami i włamaniami: 3 (nagłówki, CSP, rate limiting), 5 (logowanie, MFA, lockout), 8 (publiczne API), 11 (ochrona brzegowa Railway, domena, ZAP, procedura awaryjna).
 - Dostęp do aplikacji bez logowania, ręczny wybór startu, cel, wariant i instrukcje: 4, 9, 12.
 - Edytor, podkłady, korekty, połączenia pionowe i podgląd: 5–7.
 - Publikacja, QR, aktualność i prywatność danych roboczych: 8–9.
@@ -396,7 +399,7 @@ Po przeglądzie architektury 29 października 2026 r.: soft delete, reset hasła
 - Wielojęzyczność i dostępność interfejsu: 1, 9–10, 12.
 - UTC, format dat API, audyt i prezentacja w strefie urządzenia: 3, 5, 10, 11. Konfiguracja stref budynków, godziny otwarcia i harmonogramy są wyłączone z bieżących prac.
 - Nazewnictwo snake_case: 5. Język kodu: wszystkie zadania, zapisany w CONTRIBUTING.md (2).
-- Railway, Cloudflare, 100 zł, trwałość i odtworzenie: 11.
+- Railway, domena, 100 zł, trwałość i odtworzenie: 11.
 - Kondygnacje pilotażu, akceptacja autorki i testy: 12.
 - Offline, pozycjonowanie i kioski zachowują granice modułów, ale nie mają zadań implementacyjnych w pilotażu. AR wykluczone.
 

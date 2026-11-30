@@ -61,7 +61,9 @@ Podstawowy scenariusz: użytkownik skanuje kod QR w budynku, otwiera aplikację 
   - Cały kod po angielsku; komentarzy w kodzie jak najmniej, a niezbędne po angielsku.
   - Otrzymane plany techniczne obejmują na razie jedno piętro (parter) kilku bloków; to wektorowe pliki PDF.
   - Repozytorium GitHub projektu jest publiczne. Nic w repozytorium nie może pozwolić jednoznacznie zidentyfikować szpitala: bez nazwy szpitala, a nazwy oddziałów tylko ogólne.
-  - Autorka posiada już własną domenę; zostanie użyta dla aplikacji i kodów QR.
+  - Autorka posiada już własną domenę (rejestrator OVH); zostanie użyta dla aplikacji i kodów QR.
+  - W pilotażu bez Cloudflare i bez CAPTCHY: ochrona DDoS hostingu, limity w aplikacji, a Cloudflare jako procedura awaryjna.
+  - Administratorzy logują się z uwierzytelnianiem dwuskładnikowym (aplikacja z kodami); w trybie deweloperskim jest ono wyłączone.
   - Zmiany poziomu w obrębie jednego piętra (stopnie, pochylnie, platformy między blokami) są częścią modelu tras; stopnie są wykluczane w wariancie bez schodów.
 - Dotychczasowe PDF-y to materiał historyczny. Ich wybory technologiczne, harmonogramy, koszty i założenie open source nie są zatwierdzonymi wymaganiami.
 

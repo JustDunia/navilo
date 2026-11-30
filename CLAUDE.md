@@ -13,7 +13,7 @@ Gdy te dokumenty są sprzeczne z tym plikiem, obowiązują dokumenty; zgłoś sp
 ## Kto wykonuje zadania
 
 - Zadanie 1 (projekt UI) to rozmowa projektowa z autorką; bez jej akceptacji projektu nie powstają ekrany (zadania 5–10; w zadaniu 5 dotyczy to ekranu logowania).
-- Zadania 2 i 11 obejmują ustawienia kont autorki (GitHub, Railway, Cloudflare, DNS, sekrety): przygotowujesz pliki i polecenia, a wykonujesz je dopiero po potwierdzeniu autorki w bieżącej sesji.
+- Zadania 2 i 11 obejmują ustawienia kont autorki (GitHub, Railway, DNS w OVH, sekrety): przygotowujesz pliki i polecenia, a wykonujesz je dopiero po potwierdzeniu autorki w bieżącej sesji.
 - Zadanie 12 i punkt decyzyjny po zadaniu 7 wykonuje autorka; agent pomaga.
 
 ## Zasady bezwzględne
@@ -43,8 +43,9 @@ Gdy te dokumenty są sprzeczne z tym plikiem, obowiązują dokumenty; zgłoś sp
 - Każda nowa reguła walidacji grafu lub pakietu wymaga przypadku w `testdata/conformance/invalid/` (zakres `package` albo `graph`, ścieżka błędu jako JSON Pointer); kody błędów są wspólne dla .NET i TypeScript.
 - Graf jest zapisywany w kolumnie jsonb jako string z jawną serializacją System.Text.Json; bez mapowania `ToJson`/owned types w EF Core.
 - Dane z grafu (nazwy, opisy, wskazówki) wyświetlamy wyłącznie jako tekst, nigdy jako HTML.
-- Bez zewnętrznych CDN, fontów i skryptów; jedynym wyjątkiem jest Turnstile na ekranie logowania administratora.
-- Ścieżka pacjenta nie wywołuje Identity, `/api/auth/*` ani Turnstile.
+- Bez zewnętrznych CDN, fontów i skryptów — bez wyjątków; jedna polityka CSP dla całej aplikacji. Bez CAPTCHY.
+- Ścieżka pacjenta nie wywołuje Identity ani `/api/auth/*`.
+- Logowanie dwuskładnikowe (TOTP) administratorów jest wymagane we wszystkich środowiskach poza Development; nie dodawaj obejść ani flag wyłączających je w innych środowiskach. Adres IP klienta wyznacza wyłącznie ClientIpResolver.
 - Panel nie usuwa rekordów biznesowych (soft delete odłożony); marker QR wyłącza się przez `IsActive`.
 - Polecenia operatora wczytują hasła z wejścia, nigdy z argumentów wiersza poleceń.
 
@@ -52,7 +53,7 @@ Gdy te dokumenty są sprzeczne z tym plikiem, obowiązują dokumenty; zgłoś sp
 
 - EFCore.NamingConventions nie ma wersji zgodnej z EF Core 11 albo nie działa poprawnie (również dla tabel Identity i Data Protection) — nie wprowadzaj własnej konwencji bez decyzji.
 - Wymaganie z dokumentów jest niejasne lub sprzeczne, a zły wybór zmieniłby kontrakt danych, bezpieczeństwo lub zakres.
-- Zadanie wymaga zakupu, nowej usługi, zmiany ustawień GitHub, Railway lub Cloudflare albo działania na koncie autorki.
+- Zadanie wymaga zakupu, nowej usługi, zmiany ustawień GitHub, Railway lub OVH albo działania na koncie autorki. Cloudflare nie jest częścią pilotażu; jego wdrożenie wymaga decyzji autorki.
 - Zadania z ekranami (5–10) wymagają zatwierdzonego projektu UI z zadania 1; bez niego nie projektuj UI samodzielnie.
 
 ## Środowisko lokalne
