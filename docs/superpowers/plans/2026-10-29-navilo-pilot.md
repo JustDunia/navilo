@@ -10,7 +10,7 @@
 
 **Spec:** [PRD](../specs/2026-10-29-navilo-design.md), [projekt techniczny](../specs/2026-10-29-navilo-technical-design.md).
 
-Status: zaakceptowany przez użytkowniczkę 29 października 2026 r.; zaktualizowany 30 listopada 2026 r. o uwagi i decyzje użytkowniczki (publiczne repozytorium, krawędzie steps/ramp, posiadana domena, projekt UI na początku, CI i GitHub Projects od startu, audyt bezpieczeństwa przed każdym PR, dostępność dla osób niedowidzących, .NET 11, snake_case, kod po angielsku, nieaktualny terminarz). Implementacja nie została rozpoczęta. Zadania 1–12 mają zależności opisane w każdym zadaniu; nie są instrukcją uruchomienia wszystkich zadań równolegle.
+Status: zaakceptowany przez użytkowniczkę 29 października 2026 r.; zaktualizowany i ponownie zaakceptowany 30 listopada 2026 r. po uwagach i decyzjach użytkowniczki (publiczne repozytorium, krawędzie steps/ramp, posiadana domena, projekt UI na początku, CI i GitHub Projects od startu, audyt bezpieczeństwa przed każdym PR, dostępność dla osób niedowidzących, .NET 11, snake_case, kod po angielsku, nieaktualny terminarz). Implementacja nie została rozpoczęta. Zadania 1–12 mają zależności opisane w każdym zadaniu; nie są instrukcją uruchomienia wszystkich zadań równolegle.
 
 ## Global Constraints
 
@@ -403,4 +403,4 @@ Po przeglądzie architektury 29 października 2026 r.: soft delete, reset hasła
 - Kondygnacje pilotażu, akceptacja autorki i testy: 12.
 - Offline, pozycjonowanie i kioski zachowują granice modułów, ale nie mają zadań implementacyjnych w pilotażu. AR wykluczone.
 
-Projekt techniczny i plan są zaakceptowane, wraz ze zmianami po przeglądzie architektury; zmiany z 30 listopada 2026 r. czekają na akceptację autorki. Przy rozpoczęciu realizacji należy sprawdzić aktualne wersje narzędzi. Rekomendowany sposób wykonania: bezpośrednia implementacja małymi przyrostami z audytem bezpieczeństwa i niezależnym przeglądem przed każdym PR; nie uruchamiać całego wieloagentowego procesu na zapas.
+Projekt techniczny i plan są zaakceptowane, wraz ze zmianami po przeglądzie architektury; zmiany z 30 listopada 2026 r., w tym poprawki po niezależnym przeglądzie gotowości i rezygnacja z Cloudflare na rzecz ochrony Railway z logowaniem dwuskładnikowym, zostały zaakceptowane przez autorkę 30 listopada 2026 r. Przy rozpoczęciu realizacji należy sprawdzić aktualne wersje narzędzi. Rekomendowany sposób wykonania: bezpośrednia implementacja małymi przyrostami z audytem bezpieczeństwa i niezależnym przeglądem przed każdym PR; nie uruchamiać całego wieloagentowego procesu na zapas.
