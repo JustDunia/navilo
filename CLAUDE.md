@@ -22,7 +22,7 @@ Gdy te dokumenty są sprzeczne z tym plikiem, obowiązują dokumenty; zgłoś sp
 2. **Plany źródłowe nigdy nie trafiają do gita.** Pliki planów technicznych szpitala leżą lokalnie w katalogu głównym repozytorium; `.gitignore` wyklucza pliki PDF, DWG i DXF w całym repozytorium. Jeśli kiedyś potrzebny będzie publiczny PDF, wymaga to decyzji autorki i jawnego wyjątku. Nie dodawaj ich do commitów, nie kopiuj, nie cytuj ich nazw ani treści w plikach repozytorium. Przed każdym commitem sprawdź `git status`.
 3. **Brak sekretów w repozytorium.** Hasła, klucze i connection stringi tylko w sekretach środowiska (lokalnie user-secrets lub zmienne środowiskowe, produkcyjnie Railway).
 4. **Nie zmieniaj konfiguracji gita.** Repozytorium ma lokalnie ustawiony adres e-mail no-reply GitHub; nie nadpisuj `user.email`.
-5. **Nie wykonuj merge ani push na `main`.** Merge wykonuje autorka.
+5. **Nie wykonuj merge ani push na `main`.** Merge wykonuje autorka i to on jest jej akceptacją; PR nie wymaga zatwierdzenia (Approve), bo PR otwierane z konta autorki nie mogą być przez nią zatwierdzone.
 
 ## Proces zmian
 
